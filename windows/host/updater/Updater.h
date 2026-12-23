@@ -7,6 +7,9 @@
 
 namespace tv::updater {
 
+// 공식판으로 덮이면 원격 로그인이 사라지므로 이 빌드는 공식 업데이트를 확인하거나 설치하지 않는다.
+inline constexpr bool kOfficialUpdatesEnabled = false;
+
 inline constexpr const wchar_t* kManifestUrl = L"https://updates.tailremote.com/latest.json";
 
 struct UpdateInfo {

@@ -302,6 +302,63 @@ body.view-mode {
   background: #1d4ed8;
   border-color: #60a5fa;
 }
+#connection.signIn .connectionCard {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+#connection.signIn .connectionBadge {
+  display: none;
+}
+.loginForm {
+  gap: 4px;
+  width: min(300px, 78vw);
+  text-align: left;
+}
+.loginForm label {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: rgba(244, 244, 245, 0.78);
+}
+.loginForm input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  font: inherit;
+  /* iOS Safari는 16px보다 작은 입력 칸에서 화면을 확대한다. */
+  font-size: 16px;
+}
+.loginForm input:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 1px;
+}
+#loginOtp {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+#loginSubmit {
+  margin-top: 14px;
+  padding: 9px 20px;
+  border-color: #3b82f6;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+#loginSubmit:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+#loginSubmit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.loginForm .authError {
+  margin-top: 6px;
+  line-height: 1.45;
+}
 .authError {
   margin: 0;
   font-size: 12px;

@@ -23,7 +23,8 @@ static void drawControl(int id) {
                                  : id == DirectSubtitle || id == NoInterface ? fmtSmall.Get()
                                                                                         : fmtRegular.Get();
         bool isErrHint = (id == HintLabel && model.url.empty() && !model.networkError.empty()) ||
-                         (id == DirectSubtitle && !model.directError.empty());
+                         (id == DirectSubtitle && (kLoginTab ? model.loginKnown && !model.loginConfigured
+                                                             : !model.directError.empty()));
         COLORREF col = id == HostLabel || id == DirectTitle ? ink
                        : isErrHint                                                         ? warnOrange
                                                                                            : muted;
@@ -32,11 +33,12 @@ static void drawControl(int id) {
         bool isTs = (id == TabTailscale);
         bool selected = (isTs && shareTab == ShareTab::Tailscale) || (!isTs && shareTab == ShareTab::Direct);
         bool active = isTs ? (!model.url.empty() && model.networkError.empty())
-                           : (model.directEnabled && model.directError.empty());
+                    : kLoginTab ? model.loginConfigured
+                                : (model.directEnabled && model.directError.empty());
         if (!selected && hot) {
             fillRoundRect(0.0f, 0.0f, float(bw), float(bh), pxf(6.0f), btnHover, line, 0.0f, 0.0f);
         }
-        std::wstring label = isTs ? L"Tailscale" : L"LAN / VPN";
+        std::wstring label = isTs ? L"Tailscale" : kLoginTab ? T(tv::i18n::Key::LoginTab) : L"LAN / VPN";
         auto *tf = selected ? fmtTabSemiBold.Get() : fmtTabMedium.Get();
         float tw = measureTextWidth(label, tf);
         float dotD = pxf(6.0f);
@@ -336,7 +338,8 @@ static void drawControl(int id) {
             }
         }
     } else {
-        bool primary = (id == Copy || id == DirCopyBtn);
+        bool withIcon = (id == Copy || id == DirCopyBtn);
+        bool primary = withIcon || (id == LoginSetup && !model.loginConfigured);
         const QrCode *qrToDraw =
             (id == QR && qr && !compact()) ? &*qr
             : (id == DirQrBtn && directQr)         ? &*directQr
@@ -474,7 +477,7 @@ static void drawControl(int id) {
                 COLORREF edge = !enabled ? line : hot ? muted : line;
                 fillRoundRect(0.0f, 0.0f, float(bw), float(bh), pxf(9.0f), fill, edge, 1.0f, 1.0f);
             }
-            if (primary) {
+            if (withIcon) {
                 float tw = measureTextWidth(name, fmtSemiBold.Get());
                 float iconW = pxf(14.0f), gap = pxf(6.0f);
                 float totalW = iconW + gap + tw;
@@ -595,7 +598,7 @@ void paint() {
                                             pxf(82 + cardH)-scrollY), D2D1_ANTIALIAS_MODE_ALIASED);
         for (int id : {HostLabel, HintLabel, Copy, QR, TsOpenConsole, TsCopyAiBtn, DirectTitle, DirToggle,
                        DirectSubtitle, DirCopyAiBtn, DirPortPill, DirAddrCombo, NoInterface, DirCopyBtn, DirResetBtn,
-                       DirQrBtn})
+                       DirQrBtn, LoginSetup, LoginRemove})
             drawControl(id);
         rt->PopAxisAlignedClip();
         drawControl(PeersTitle);

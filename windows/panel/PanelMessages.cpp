@@ -340,6 +340,9 @@ LRESULT handlePanelAppMessage(HWND w, UINT msg, WPARAM a, LPARAM b) {
         refresh();
         return 0;
     }
+    case loginDone:
+        onLoginDone(b);
+        return 0;
     case serviceDone: {
         serviceBusy = false;
         if (!window || !IsWindow(w))

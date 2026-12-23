@@ -98,6 +98,8 @@ float desiredCardHeight() {
             return 120.0f;
         return (isTailscaleHttpsRequired() || isTailscaleUnexpectedError()) ? 114.0f : 72.0f;
     }
+    if (kLoginTab)
+        return 120.0f;
     if (model.directEnabled)
         return model.directError.empty() ? 182.0f : 224.0f;
     return model.directError.empty() ? 72.0f : 114.0f;
@@ -231,13 +233,22 @@ void layout() {
     putScrollable(DirectTitle, 36, cardTop + 14, dirTitleDip, 21);
     putScrollable(DirPortPill, 36 + dirTitleDip + 6, cardTop + 14, 58, 20);
     putScrollable(DirToggle, width - 36 - 38, cardTop + 22, 38, 22);
-    putScrollable(DirectSubtitle, 36, cardTop + 37, width - 122, 18);
+    putScrollable(DirectSubtitle, 36, cardTop + 37, width - (kLoginTab ? 72 : 122), 18);
     {
         float scaleF = float(dpi * textScale) / 9600.0f;
         int dirAiW = std::clamp(
             int(std::ceil(measureTextWidth(controls[DirCopyAiBtn].text, fmtSemiBold.Get()) / scaleF)) + 36, 116,
             std::max(116, width - 72));
         putScrollable(DirCopyAiBtn, 36, cardTop + 68, dirAiW, 30);
+    }
+    {
+        float scaleF = float(dpi * textScale) / 9600.0f;
+        auto buttonW = [&](int id) {
+            return std::clamp(int(std::ceil(measureTextWidth(controls[id].text, fmtSemiBold.Get()) / scaleF)) + 36, 96, 200);
+        };
+        const int setupW = buttonW(LoginSetup);
+        putScrollable(LoginSetup, 36, cardTop + 69, setupW, 34);
+        putScrollable(LoginRemove, 36 + setupW + 8, cardTop + 69, buttonW(LoginRemove), 34);
     }
     putScrollable(DirAddrCombo, 36, cardTop + 88 + dirErrShift, std::min(220, width - 170), 28);
     putScrollable(NoInterface, 36, cardTop + 92 + dirErrShift, std::min(260, width - 160), 20);
@@ -307,6 +318,7 @@ struct RenderCache {
     size_t peerCount = 0;
     bool tsAiCopied = false;
     bool dirAiCopied = false;
+    bool loginConfigured = false;
 };
 RenderCache renderCache{};
 } // namespace
@@ -344,6 +356,8 @@ void render(bool forceLayout) {
         set(RemoteUnlock, T(tv::i18n::Key::RemoteUnlockLabel));
         set(Login, T(tv::i18n::Key::LaunchAtLoginLabel));
         set(NoInterface, T(tv::i18n::Key::DirectStatusNoInterface));
+        set(LoginRemove, T(tv::i18n::Key::LoginRemoveBtn));
+        invalidateControl(TabDirect);
         updateTooltipText(RemoteUnlock, T(tv::i18n::Key::RemoteUnlockTooltip));
         updateTooltipText(DirPortPill, T(tv::i18n::Key::DirectPortTooltip));
         updateTooltipText(DirResetBtn, T(tv::i18n::Key::DirectRotateTooltip));
@@ -416,15 +430,33 @@ void render(bool forceLayout) {
     showIfChanged(TsCopyAiBtn, showTs && tsUnexpected);
     enableIfChanged(TsCopyAiBtn, showTs && tsUnexpected);
 
-    const bool showDirect = (shareTab == ShareTab::Direct);
+    const bool showSecond = (shareTab == ShareTab::Direct);
+    const bool showDirect = showSecond && !kLoginTab;
+    const bool showLogin = showSecond && kLoginTab;
     const bool showExpanded = showDirect && model.directEnabled;
     const bool hasDirectErr = !model.directError.empty();
-    set(DirectTitle, T(tv::i18n::Key::DirectCardTitle));
+    set(DirectTitle, T(kLoginTab ? tv::i18n::Key::LoginCardTitle : tv::i18n::Key::DirectCardTitle));
     set(DirPortPill, L":" + std::to_wstring(model.directPort));
     std::wstring sub = hasDirectErr        ? T(tv::i18n::Key::AiDirectFailed)
                      : model.directEnabled ? T(tv::i18n::Key::DirectSubtitleActive)
                                            : T(tv::i18n::Key::DirectSubtitleInactive);
+    if (kLoginTab)
+        sub = !model.loginKnown ? T(tv::i18n::Key::HintStartingHost)
+            : model.loginConfigured
+                ? tv::i18n::format(T(tv::i18n::Key::LoginSetUpFmt), L"{name}", wide(model.loginUsername))
+                : T(tv::i18n::Key::LoginNotSetUp);
     set(DirectSubtitle, sub);
+    set(LoginSetup, T(model.loginConfigured ? tv::i18n::Key::LoginChangeBtn : tv::i18n::Key::LoginSetUpBtn));
+    if (model.loginConfigured != c.loginConfigured) {
+        c.loginConfigured = model.loginConfigured;
+        invalidateControl(TabDirect);
+        invalidateControl(DirectSubtitle);
+        needLayout = true;
+    }
+    showIfChanged(LoginSetup, showLogin);
+    showIfChanged(LoginRemove, showLogin && model.loginConfigured);
+    enableIfChanged(LoginSetup, model.reachable && model.loginKnown);
+    enableIfChanged(LoginRemove, model.reachable && model.loginConfigured);
     set(DirCopyAiBtn, T(dirAiCopied ? tv::i18n::Key::AiCopiedBtn : tv::i18n::Key::AiCopyBtn));
     set(DirCopyBtn, T(directCopied ? tv::i18n::Key::BtnCopied : tv::i18n::Key::BtnCopyLink));
     if (dirAiCopied != c.dirAiCopied) {
@@ -454,8 +486,8 @@ void render(bool forceLayout) {
         invalidateControl(DirQrBtn);
     }
 
-    showIfChanged(DirectTitle, showDirect);
-    showIfChanged(DirectSubtitle, showDirect);
+    showIfChanged(DirectTitle, showSecond);
+    showIfChanged(DirectSubtitle, showSecond);
     showIfChanged(DirToggle, showDirect);
     showIfChanged(DirCopyAiBtn, showDirect && hasDirectErr);
     showIfChanged(DirPortPill, showDirect);
@@ -614,6 +646,12 @@ void apply(Snapshot next) {
     }
     hasFetched = true;
     model = std::move(next);
+    // 계정이 없으면 아무도 접속할 수 없다. 앱을 열었을 때 한 번 등록 탭을 보여 준다.
+    static bool loginPrompted = false;
+    if (kLoginTab && !loginPrompted && model.reachable && model.loginKnown) {
+        loginPrompted = true;
+        if (!model.loginConfigured) shareTab = ShareTab::Direct;
+    }
     render();
     if (tsWentOffline || tsCameOnline)
         beginDiscovery();

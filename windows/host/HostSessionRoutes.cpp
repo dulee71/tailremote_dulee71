@@ -139,6 +139,9 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, HostState& state) {
         std::string ip, dns, key, idErr;
         if (!generateId(key, &idErr)) return replyError(res, idErr, 400);
         auto owner = ownerOf(r);
+        const uint64_t loginId = isDirect || test
+            ? 0 : state.login.validate(r.get_header_value(login::kLoginHeader), loginPeerKey(state, r));
+        if (!isDirect && !test && loginId == 0) return replyLoginError(res, "login-required", "Sign in to connect.", 401);
         if (!offer["displayID"].isString()) return replyError(res, "Missing displayID", 400);
         const auto displayID = offer.str("displayID");
         const bool showCursor = offer.boolean("showCursor", false);
@@ -201,7 +204,7 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, HostState& state) {
                 rejectStatus = 401;
                 rejectMsg = "Authentication required.";
             } else {
-                sessions.emplace(key, Active{owner, ip, clientId, isDirect, session});
+                sessions.emplace(key, Active{owner, ip, clientId, isDirect, session, loginId});
                 idleSince.reset();
             }
         }
@@ -260,6 +263,11 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, HostState& state) {
             if (isDirect && (!directCfg.enabled || !isDirectCookieValid(r, directCfg.token))) {
                 sessions.erase(key);
                 return replyError(res, "Authentication required.", 401);
+            }
+            // 연결을 준비하는 사이에 로그아웃했거나 계정이 바뀌었으면 끊는다.
+            if (loginId != 0 && !state.login.isAlive(loginId)) {
+                sessions.erase(key);
+                return replyLoginError(res, "login-required", "Sign in to connect.", 401);
             }
             if (sessions.find(key) == sessions.end()) {
                 return replyError(res, isDirect ? "Authentication required." : "Session closed", isDirect ? 401 : 404);

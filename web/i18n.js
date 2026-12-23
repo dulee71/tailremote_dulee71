@@ -1,3 +1,5 @@
+import { LOGIN_STRINGS } from './login-strings.js';
+
 export const I18N_VERSION = '7b5fcc04e517';
 
 export const SUPPORTED_LOCALES = [
@@ -317,7 +319,7 @@ if (currentLang !== 'en') {
 
 export function t(key, vars) {
   const table = packs[currentLang];
-  let text = (table && table[key]) ?? (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
+  let text = (table && table[key]) ?? LOGIN_STRINGS[currentLang]?.[key] ?? LOGIN_STRINGS.en[key] ?? (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       text = text.replaceAll('{' + k + '}', String(v));
@@ -432,7 +434,17 @@ export function initLanguage() {
   return pending;
 }
 
-export function localizeError(raw, code, status) {
+export function formatWait(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function localizeError(raw, code, status, data = {}) {
+  if (code === 'login-invalid') return t('login.invalid', { n: data.remaining ?? 0 });
+  if (code === 'login-locked') return t('login.locked', { time: formatWait(data.retryAfter || 0) });
+  if (code === 'login-otp-used') return t('login.otpUsed');
+  if (code === 'login-not-configured') return t('login.notConfigured');
+  if (code === 'login-required') return t('login.prompt');
   if (code === 'vdd-not-installed') {
     return "Virtual display isn't installed yet. Add it in TailRemote on Windows.";
   }

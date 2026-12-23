@@ -128,6 +128,10 @@ add_library(host STATIC
   host/transfer/DropTargetProbe.cpp
   host/Host.cpp
   host/HostAuth.cpp
+  host/HostLoginRoutes.cpp
+  host/RemoteLogin.cpp
+  host/LoginCrypto.cpp
+  host/LoginStorage.cpp
   host/HostRoutes.cpp
   host/HostSessionRoutes.cpp
   host/TailHTTP.cpp
@@ -166,6 +170,7 @@ add_executable(TailRemote WIN32
   panel/PanelActions.cpp
   panel/PanelRender.cpp
   panel/PanelDialogs.cpp
+  panel/PanelLogin.cpp
   panel/PanelPopupMenu.cpp
   panel/PanelUia.cpp
   ../shared/MiniQr.c
@@ -179,7 +184,7 @@ add_executable(TailRemote WIN32
 )
 tv_add_version_rc(TailRemote "TailRemote" "TailRemote" "TailRemote.exe")
 target_include_directories(TailRemote PRIVATE host panel installer ../shared)
-target_link_libraries(TailRemote PRIVATE host comctl32 d2d1 dwrite uiautomationcore userenv)
+target_link_libraries(TailRemote PRIVATE host comctl32 d2d1 dwrite uiautomationcore userenv normaliz)
 
 add_executable(tailremote-cli host/cli/CliMain.c)
 tv_add_version_rc(tailremote-cli "TailRemote CLI" "tailremote" "tailremote.com")
@@ -280,12 +285,16 @@ if(TAILREMOTE_BUILD_TESTS)
   target_link_libraries(test_peers_auth PRIVATE host)
   add_test(NAME test_peers_auth COMMAND test_peers_auth)
 
+  add_executable(test_remote_login tests/test_remote_login.cpp)
+  target_link_libraries(test_remote_login PRIVATE host)
+  add_test(NAME test_remote_login COMMAND test_remote_login)
+
   add_executable(test_wgc_seh tests/test_wgc_seh.cpp)
   target_link_libraries(test_wgc_seh PRIVATE media)
   add_test(NAME test_wgc_seh COMMAND test_wgc_seh)
 
   if(MSVC)
-    foreach(_tv_test test_json test_capture_fit test_software_pipeline test_encoder_async test_transfer_path test_miniqr test_tailopus test_lzma_bcj test_wake_on_lan test_direct_network test_input test_tailnet_serve test_session_bitrate test_transfer_download test_privileged_boundaries test_peers_auth test_wgc_seh)
+    foreach(_tv_test test_json test_capture_fit test_software_pipeline test_encoder_async test_transfer_path test_miniqr test_tailopus test_lzma_bcj test_wake_on_lan test_direct_network test_input test_tailnet_serve test_session_bitrate test_transfer_download test_privileged_boundaries test_peers_auth test_remote_login test_wgc_seh)
       target_compile_options(${_tv_test} PRIVATE /utf-8)
     endforeach()
   endif()

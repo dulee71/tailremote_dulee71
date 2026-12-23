@@ -1,6 +1,7 @@
 #pragma once
 #include "Model.h"
 #include "I18n.h"
+#include "RemoteLogin.h"
 #include "RenderTargetPolicy.h"
 #include "updater/Updater.h"
 #include "VirtualDisplay.h"
@@ -44,6 +45,7 @@ using Microsoft::WRL::ComPtr;
 constexpr wchar_t mainClass[] = L"TailRemote.NativePanel";
 constexpr wchar_t portClass[] = L"TailRemote.PortPopover";
 constexpr wchar_t vddClass[] = L"TailRemote.VddDialog";
+constexpr wchar_t loginClass[] = L"TailRemote.LoginSetup";
 
 
 constexpr UINT fetched = WM_APP + 1, discovered = WM_APP + 2, serviceDone = WM_APP + 3, directDone = WM_APP + 4,
@@ -51,7 +53,7 @@ constexpr UINT fetched = WM_APP + 1, discovered = WM_APP + 2, serviceDone = WM_A
                directToggleStepDone = WM_APP + 8, vddStageMsg = WM_APP + 9, vddInstallDone = WM_APP + 10,
                triggerManualUpdateCheck = WM_APP + 20,
                triggerSilentUpdateCheck = WM_APP + 21, uiaActivateMsg = WM_APP + 22,
-               wakeDone = WM_APP + 23;
+               wakeDone = WM_APP + 23, loginDone = WM_APP + 24;
 
 enum ID {
     QR = 10,
@@ -72,13 +74,17 @@ enum ID {
     TsOpenConsole = 31,
     TsCopyAiBtn = 32,
     DirCopyAiBtn = 33,
+    LoginSetup = 34,
+    LoginRemove = 35,
     StatusLabel, SectionLabel, HostLabel, HintLabel, DirectTitle, DirectSubtitle, NoInterface,
     PeersTitle, EmptyLabel, FirstPeer
 };
 enum PortPopID { PortEdit = 151, PortApply = 152 };
 enum VddID { VddInstall = 301, VddCancel = 302 };
 
+// LAN 직접 연결을 끈 동안 Direct 탭 자리는 「접속 계정」 탭으로 쓴다.
 enum class ShareTab { Tailscale, Direct };
+constexpr bool kLoginTab = !tv::login::kDirectNetworkAllowed;
 
 constexpr int kRowH = 56;
 constexpr int kHeaderH = 48;
@@ -127,6 +133,7 @@ struct DialogState {
 
     HWND vddWindow = nullptr, vddStatusLbl = nullptr, vddInstallBtn = nullptr, vddCancelBtn = nullptr;
     bool vddBusy = false;
+    HWND loginWindow = nullptr;
 };
 
 extern ThemeState theme;
@@ -193,6 +200,12 @@ void openPortPopover();
 void applyPortFromPopover();
 LRESULT CALLBACK vddProc(HWND w, UINT msg, WPARAM a, LPARAM b);
 void openVddDialog();
+void drawDialogButton(const DRAWITEMSTRUCT &d, bool primary);
+LRESULT CALLBACK loginProc(HWND w, UINT msg, WPARAM a, LPARAM b);
+void openLoginDialog();
+void removeLoginAccount();
+bool loginDialogKey(const MSG &msg);
+void onLoginDone(LPARAM payload);
 void startUpdateCheck(bool manual);
 void promptAvailableUpdate();
 void startUpdateInstall();

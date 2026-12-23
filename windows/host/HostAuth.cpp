@@ -274,6 +274,9 @@ void registerTailnetAuth(http::Server& server, HostState& state) {
             replyError(res, "Private same-origin connection required", 403);
             return http::Server::HandlerResponse::Handled;
         }
+        if (!hostLocal && !requireRemoteLogin(r, res, state)) {
+            return http::Server::HandlerResponse::Handled;
+        }
         if (!checkBodyLimit(r, res)) {
             return http::Server::HandlerResponse::Handled;
         }

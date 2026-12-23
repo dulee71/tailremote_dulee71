@@ -1,5 +1,6 @@
 #pragma once
 #include "DirectNetwork.h"
+#include "RemoteLogin.h"
 #include "rtc/Session.h"
 #include "Tailnet.h"
 #include "transfer/Transfer.h"
@@ -19,7 +20,7 @@
 namespace tv::host_detail {
 using Req = http::Request;
 using Res = http::Response;
-struct Active { std::string owner, hostIP, clientId; bool direct = false; std::shared_ptr<Session> session; };
+struct Active { std::string owner, hostIP, clientId; bool direct = false; std::shared_ptr<Session> session; uint64_t loginId = 0; };
 using SessionMap = tv::FlatMap<std::string, Active>;
 struct AuthFailures {
     tv::FlatMap<std::string, std::vector<std::chrono::steady_clock::time_point>> byPeer;
@@ -44,6 +45,7 @@ struct HostState {
     uint64_t lastSessionErrorAtMs = 0;
     std::string lastVddInstallError;
     AuthFailures authFailures;
+    tv::login::RemoteLogin login;
     Rtc rtc;
     Transfer transfer;
     updater::RemoteManager updaterMgr;
@@ -103,6 +105,14 @@ bool isDirectCookieValid(const Req& req, const std::string& token);
 void registerTailnetAuth(http::Server& server, HostState& state);
 void registerDirectAuth(http::Server& srv, HostState& state);
 void expireAuthFailures(HostState& state);
+// 접속해 오는 tailnet 기기 하나를 가리키는 값. 로그인과 횟수 제한을 이 단위로 묶는다.
+std::string loginPeerKey(HostState& state, const Req& r);
+void replyLoginError(Res& res, std::string_view code, std::string_view msg, int status, int remaining = 0, int retryAfter = 0);
+// 로그인이 필요한 요청이면 응답을 채우고 false를 돌려준다.
+bool requireRemoteLogin(const Req& r, Res& res, HostState& state);
+// loginId가 0이면 원격 연결을 모두 끊는다.
+void endRemoteSessions(HostState& state, uint64_t loginId);
+void registerLoginRoutes(http::Server& srv, HostState& state);
 void registerSessionRoutes(http::Server& srv, bool isDirect, HostState& state);
 void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state);
 void registerPeersRoute(http::Server& server, HostState& state, ProgressiveDiscovery& progDisc,

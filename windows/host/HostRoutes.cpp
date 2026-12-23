@@ -387,6 +387,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
         }
         if (hostLocal) {
             payload.set("skippedUpdateVersion", skippedVer);
+            payload.addObj("remoteLogin").set("configured", state.login.configured())
+                                         .set("username", state.login.username());
         }
         return doc;
     };
@@ -709,7 +711,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
         res.set_header("Cache-Control", "public, max-age=86400");
     });
     auto serveIndexHtml = [&, web, isDirect, buildStatusDoc](const Req& r, Res& res) {
-        bool allowInline = !isDirect;
+        // 원격에는 로그인하기 전에 기기 상태를 화면에 실어 보내지 않는다.
+        bool allowInline = !isDirect && local(r);
         if (isDirect) {
             std::string tok;
             { std::lock_guard lock(mutex); tok = directCfg.token; }

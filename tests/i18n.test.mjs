@@ -33,3 +33,16 @@ test('all 8 external locale JSON packs exist and contain valid non-empty string 
     assert.ok(typeof pack['stage.aria'] === 'string' && pack['stage.aria'] !== 'stage.aria');
   }
 });
+
+test('sign-in strings are bundled for every supported language', async () => {
+  const { LOGIN_STRINGS } = await import('../web/login-strings.js');
+  const keys = Object.keys(LOGIN_STRINGS.en).sort();
+  assert.deepEqual(Object.keys(LOGIN_STRINGS).sort(), [...SUPPORTED_LOCALES].sort());
+  for (const [lang, table] of Object.entries(LOGIN_STRINGS)) {
+    assert.deepEqual(Object.keys(table).sort(), keys, `${lang} is missing sign-in strings`);
+    for (const key of keys) {
+      const slots = (text) => (text.match(/\{\w+\}/g) || []).sort();
+      assert.deepEqual(slots(table[key]), slots(LOGIN_STRINGS.en[key]), `${lang} ${key} placeholders`);
+    }
+  }
+});

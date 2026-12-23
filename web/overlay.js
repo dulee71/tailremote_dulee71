@@ -1,6 +1,6 @@
-import { api } from './api.js';
+import { api, loginHeaders, setLoginToken } from './api.js';
 import { copyTextToClipboard } from './clipboard-data.js';
-import { getLanguage, localizeError, t } from './i18n.js';
+import { formatWait, getLanguage, localizeError, t } from './i18n.js';
 import { formatNetworkPath } from './panels.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -293,8 +293,12 @@ export function initOverlay({
         return;
       }
       try {
-        const response = await fetch('/api/status', { cache: 'no-store', signal: AbortSignal.timeout(Math.min(remaining, 2000)) });
+        const response = await fetch('/api/status', { cache: 'no-store', headers: loginHeaders(), signal: AbortSignal.timeout(Math.min(remaining, 2000)) });
         if (!hostUpdating || pollGeneration !== updatePollGeneration) return;
+        if (response.status === 401) {
+          location.reload();
+          return;
+        }
         if (response.ok) {
           const status = await response.json();
           if (!hostUpdating || pollGeneration !== updatePollGeneration) return;
@@ -530,6 +534,9 @@ export function initOverlay({
     $('connectionTitle').textContent = title;
     $('authForm').hidden = true;
     $('authError').hidden = true;
+    $('loginForm').hidden = true;
+    $('connection').classList.remove('signIn');
+    clearInterval(loginLockTimer);
     $('switchDirection').hidden = true;
     $('keepDirection').hidden = true;
     $('addVirtualButton').hidden = true;
@@ -630,7 +637,98 @@ export function initOverlay({
     }, 4000);
   };
 
-  const showAuth = (message = '') => {
+  // 원격 로그인: 접속 계정 + 비밀번호 + OTP. 접속받는 기기가 검사한다.
+  let loginLockTimer = null;
+
+  const setLoginError = (message) => {
+    $('loginError').textContent = message;
+    $('loginError').hidden = !message;
+  };
+
+  const startLoginLock = (seconds) => {
+    clearInterval(loginLockTimer);
+    const until = Date.now() + seconds * 1000;
+    const tick = () => {
+      const left = (until - Date.now()) / 1000;
+      if (left <= 0) {
+        clearInterval(loginLockTimer);
+        $('loginSubmit').disabled = false;
+        setLoginError('');
+        return;
+      }
+      $('loginSubmit').disabled = true;
+      setLoginError(t('login.locked', { time: formatWait(left) }));
+    };
+    loginLockTimer = setInterval(tick, 1000);
+    tick();
+  };
+
+  const showLogin = async () => {
+    showConnection(t('login.prompt'), true);
+    $('connection').classList.add('signIn');
+    $('reconnect').hidden = true;
+    const seq = connectionShowSeq;
+    let info = null;
+    try {
+      info = await api('/api/login');
+    } catch {}
+    if (seq !== connectionShowSeq) return;
+    if (info?.configured === false) {
+      showConnection(t('login.notConfigured'), true);
+      return;
+    }
+    if (info?.name) $('connectionTitle').textContent = t('login.promptNamed', { name: info.name });
+    $('loginPassword').value = '';
+    $('loginOtp').value = '';
+    $('loginSubmit').disabled = false;
+    setLoginError('');
+    $('loginForm').hidden = false;
+    if (info?.retryAfter > 0) startLoginLock(info.retryAfter);
+    $($('loginUser').value ? 'loginPassword' : 'loginUser').focus();
+  };
+
+  $('loginForm').onsubmit = async (event) => {
+    event.preventDefault();
+    if ($('loginSubmit').disabled) return;
+    const username = $('loginUser').value.trim().normalize('NFC');
+    const password = $('loginPassword').value.normalize('NFC');
+    const otp = $('loginOtp').value.trim();
+    if (!username || !password || !otp) return;
+    $('loginSubmit').disabled = true;
+    setLoginError('');
+    try {
+      const result = await api('/api/login', 'POST', { username, password, otp });
+      setLoginToken(result.token);
+      $('loginPassword').value = '';
+      $('loginOtp').value = '';
+      showConnection(t('conn.connecting'));
+      await load();
+    } catch (error) {
+      if (error.code === 'login-not-configured') {
+        showConnection(t('login.notConfigured'), true);
+        return;
+      }
+      $('loginOtp').value = '';
+      if (error.code === 'login-locked') {
+        startLoginLock(error.retryAfter || 600);
+        return;
+      }
+      $('loginSubmit').disabled = false;
+      setLoginError(error.message);
+      $('loginOtp').focus();
+    }
+  };
+
+  // error.code로 구분한다. 로그인 기능이 없는 호스트(리눅스 등)는 예전처럼 접속 코드를 묻는다.
+  const showAuth = (error = null) => {
+    if (typeof error?.code === 'string' && error.code.startsWith('login-')) {
+      void showLogin();
+      return;
+    }
+    showAccessToken();
+  };
+
+  const showAccessToken = (message = '') => {
     showConnection(t('conn.authPrompt'), true);
     $('reconnect').hidden = true;
     $('authForm').hidden = false;
@@ -652,7 +750,7 @@ export function initOverlay({
       showConnection(t('conn.connecting'));
       await load();
     } catch (error) {
-      showAuth(error.message || t('conn.badToken'));
+      showAccessToken(error.message || t('conn.badToken'));
     }
   };
 

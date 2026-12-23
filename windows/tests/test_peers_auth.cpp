@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <string>
 #include <thread>
 #include <vector>
@@ -120,7 +121,11 @@ int main() {
     ProgressiveDiscovery progDisc;
     std::atomic<bool> quitting{false};
     registerTailnetAuth(mainSrv, state);
+    registerLoginRoutes(mainSrv, state);
     registerPeersRoute(mainSrv, state, progDisc, quitting);
+    mainSrv.Get("/api/status", [](const Req&, Res& res) { replyEmpty(res); });
+    mainSrv.Get("/api/device", [](const Req&, Res& res) { replyEmpty(res); });
+    mainSrv.Get("/api/files/download", [](const Req&, Res& res) { replyEmpty(res); });
     mainSrv.Post("/api/settings", [&](const Req& r, Res& res) {
         if (!state.local(r)) return replyError(res, "Local settings required", 403);
         auto doc = MutJsonDoc::object();
@@ -150,9 +155,76 @@ int main() {
             break;
         }
 
-        // 2. Tailscale-authenticated remote request -> 200
-        auto rTailnet = rawRequest(mainPort, "GET", "/api/peers", "win.ts.net:7443",
-                                   {{"X-Forwarded-For", "100.64.0.99"}});
+        // 2. 원격 로그인: 등록 전에는 거부하고, 로그인한 기기만 받는다.
+        const std::string viewer = "100.64.0.99";
+        auto remote = [&](const std::string& method, const std::string& path, const std::string& ip,
+                          const std::string& token = {}, const std::string& body = {}) {
+            std::vector<std::pair<std::string, std::string>> h{{"X-Forwarded-For", ip},
+                                                               {"Origin", "https://win.ts.net:7443"}};
+            if (!token.empty()) h.push_back({"X-TailRemote-Login", token});
+            return rawRequest(mainPort, method, path, "win.ts.net:7443", h, body);
+        };
+        auto localCall = [&](const std::string& method, const std::string& path, const std::string& body = {}) {
+            return rawRequest(mainPort, method, path, state.localHost,
+                              {{"X-TailRemote-Local", state.localKey}, {"Origin", "http://" + state.localHost}}, body);
+        };
+        auto expect = [&](const HttpReply& got, int status, const char* needle, const char* what) {
+            if (got.status == status && got.body.find(needle) != std::string::npos) return true;
+            std::fprintf(stderr, "FAIL: %s status=%d body=%s\n", what, got.status, got.body.c_str());
+            rc = 1;
+            return false;
+        };
+        if (!expect(remote("GET", "/api/status", viewer), 401, "login-not-configured", "status before setup")) break;
+        if (!expect(remote("GET", "/api/device", viewer), 200, "{}", "device before login")) break;
+        if (!expect(remote("GET", "/api/login", viewer), 200, "\"configured\":false", "login info")) break;
+        // 계정 관리는 원격에서 못 한다.
+        if (!expect(remote("POST", "/api/login/enroll", viewer, {}, "{}"), 401, "login-", "remote enroll")) break;
+
+        auto started = localCall("POST", "/api/login/enroll", R"({"username":"dulee","password":"correct horse battery"})");
+        if (!expect(started, 200, "otpauth://", "enroll")) break;
+        std::string secret;
+        {
+            const std::string text = JsonDoc::parse(started.body).root().str("secret");
+            uint32_t buffer = 0;
+            int bits = 0;
+            for (char c : text) {
+                buffer = (buffer << 5) | static_cast<uint32_t>(c >= 'A' ? c - 'A' : c - '2' + 26);
+                bits += 5;
+                if (bits >= 8) { bits -= 8; secret.push_back(static_cast<char>((buffer >> bits) & 0xFF)); }
+            }
+        }
+        const auto step = static_cast<int64_t>(std::time(nullptr) / 30);
+        auto otpBody = [&](int64_t offset) { return "{\"otp\":\"" + login::otpAt(secret, step + offset) + "\"}"; };
+        if (!expect(localCall("POST", "/api/login/confirm", R"({"otp":"x"})"), 400, "enroll-otp", "bad confirm")) break;
+        if (!expect(localCall("POST", "/api/login/confirm", otpBody(0)), 200, "recoveryCodes", "confirm")) break;
+        if (!expect(remote("GET", "/api/status", viewer), 401, "login-required", "status without login")) break;
+        if (!expect(remote("GET", "/api/files/download?token=x", viewer), 401, "login-required", "download")) break;
+
+        auto credentials = [&](const std::string& password, int64_t offset) {
+            return "{\"username\":\"dulee\",\"password\":\"" + password + "\",\"otp\":\"" +
+                   login::otpAt(secret, step + offset) + "\"}";
+        };
+        auto signedIn = remote("POST", "/api/login", viewer, {}, credentials("correct horse battery", 0));
+        if (!expect(signedIn, 200, "\"token\"", "login")) break;
+        const std::string token = JsonDoc::parse(signedIn.body).root().str("token");
+        if (!expect(remote("GET", "/api/status", viewer, token), 200, "{}", "status after login")) break;
+        if (!expect(remote("GET", "/api/files/download?token=x", viewer), 200, "{}", "download after login")) break;
+        if (!expect(remote("GET", "/api/status", "100.64.0.10", token), 401, "login-required", "token on another device")) break;
+        if (!expect(remote("GET", "/api/login/account", viewer, token), 403, "Local access", "remote account")) break;
+
+        // 5회 실패하면 10분 잠기고, 맞는 값도 받지 않는다. 다른 기기의 로그인은 그대로다.
+        const std::string other = "100.64.0.10";
+        bool lockOk = true;
+        for (int i = 0; i < 4 && lockOk; ++i)
+            lockOk = expect(remote("POST", "/api/login", other, {}, credentials("wrong password", 1)), 401, "\"remaining\"", "wrong password");
+        if (!lockOk) break;
+        auto lockedReply = remote("POST", "/api/login", other, {}, credentials("wrong password", 1));
+        if (!expect(lockedReply, 429, "\"retryAfter\":600", "lockout")) break;
+        if (lockedReply.headers.find("Retry-After: 600") == std::string::npos) { std::fputs("FAIL: Retry-After\n", stderr); rc = 1; break; }
+        if (!expect(remote("POST", "/api/login", other, {}, credentials("correct horse battery", 1)), 429, "login-locked", "locked")) break;
+
+        // Tailscale-authenticated, signed-in remote request -> 200
+        auto rTailnet = remote("GET", "/api/peers", viewer, token);
         auto tailnetJson = JsonDoc::parse(rTailnet.body);
         if (rTailnet.status != 200 || !tailnetJson || !tailnetJson.root().isArray() || rTailnet.body != rLocal.body) {
             std::fprintf(stderr, "FAIL: tailnet /api/peers status=%d body=%s\n", rTailnet.status, rTailnet.body.c_str());
@@ -203,6 +275,7 @@ int main() {
         // 6. Local-only admin route remains 403 for Tailscale remote viewer
         auto rRemoteSettings = rawRequest(mainPort, "POST", "/api/settings", "win.ts.net:7443",
                                           {{"X-Forwarded-For", "100.64.0.99"},
+                                           {"X-TailRemote-Login", token},
                                            {"Origin", "https://win.ts.net:7443"},
                                            {"Content-Type", "application/json"}},
                                           "{}");
@@ -211,6 +284,10 @@ int main() {
             rc = 1;
             break;
         }
+
+        // 7. 계정을 지우면 로그인이 바로 끊긴다.
+        if (!expect(localCall("DELETE", "/api/login/account"), 200, "{}", "remove account")) break;
+        if (!expect(remote("GET", "/api/status", viewer, token), 401, "login-not-configured", "after removal")) break;
     } while (false);
 
     quitting.store(true);

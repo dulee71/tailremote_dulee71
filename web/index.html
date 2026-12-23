@@ -22,6 +22,7 @@
     <link rel="modulepreload" href="/input-soft-keyboard.js" />
     <link rel="modulepreload" href="/input-touch.js" />
     <link rel="modulepreload" href="/mobile-ui.js" />
+    <link rel="modulepreload" href="/login-strings.js" />
     <link rel="modulepreload" href="/overlay.js" />
     <link rel="modulepreload" href="/panel-stream.js" />
     <link rel="modulepreload" href="/panels.js" />
@@ -38,7 +39,12 @@
         history.replaceState(null, '', u.pathname + u.search + u.hash);
       }
       if (!window.__trInitialStatus) {
-        window.__trStatusFetch = fetch('/api/status', { cache: 'no-store' });
+        let login = '';
+        try { login = sessionStorage.getItem('tailremote.login') || ''; } catch {}
+        window.__trStatusFetch = fetch('/api/status', {
+          cache: 'no-store',
+          headers: login ? { 'X-TailRemote-Login': login } : {},
+        });
         window.__trStatusFetch.catch(() => {});
       }
     </script>
@@ -161,6 +167,16 @@
             />
             <button id="authSubmit" type="submit" data-i18n="conn.connect">Connect</button>
             <p id="authError" class="authError" hidden></p>
+          </form>
+          <form id="loginForm" class="authForm loginForm" hidden>
+            <label for="loginUser" data-i18n="login.user">Account</label>
+            <input id="loginUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" required />
+            <label for="loginPassword" data-i18n="login.password">Password</label>
+            <input id="loginPassword" type="password" autocomplete="current-password" required />
+            <label for="loginOtp" data-i18n="login.otp">6-digit code or recovery code</label>
+            <input id="loginOtp" type="text" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24" required />
+            <button id="loginSubmit" type="submit" data-i18n="conn.connect">Connect</button>
+            <p id="loginError" class="authError" role="alert" hidden></p>
           </form>
           <div class="connectionActions">
             <button id="switchDirection" hidden data-i18n="conn.switchDirection">Disconnect and switch</button>

@@ -1,5 +1,33 @@
 import { localizeError, localizeUnexpectedResponse, t } from './i18n.js';
 
+// 원격 로그인 키. 창마다 따로 두어 새 「연결」 창에서는 다시 로그인하게 한다.
+const LOGIN_KEY = 'tailremote.login';
+let loginToken = null;
+
+export function getLoginToken() {
+  if (loginToken === null) {
+    try {
+      loginToken = sessionStorage.getItem(LOGIN_KEY) || '';
+    } catch {
+      loginToken = '';
+    }
+  }
+  return loginToken;
+}
+
+export function setLoginToken(token) {
+  loginToken = token || '';
+  try {
+    if (loginToken) sessionStorage.setItem(LOGIN_KEY, loginToken);
+    else sessionStorage.removeItem(LOGIN_KEY);
+  } catch {}
+}
+
+export function loginHeaders() {
+  const token = getLoginToken();
+  return token ? { 'X-TailRemote-Login': token } : {};
+}
+
 const CLIENT_ID_KEY = 'tailremote.clientId';
 const CLIENT_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 let cachedClientId = '';
@@ -57,7 +85,7 @@ export async function api(path, method = 'GET', body, { signal } = {}) {
       response = await fetch(path, {
         method,
         cache: 'no-store',
-        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+        headers: body === undefined ? loginHeaders() : { ...loginHeaders(), 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal,
       });
@@ -83,7 +111,9 @@ export async function api(path, method = 'GET', body, { signal } = {}) {
   }
   if (!response.ok) {
     const rawError = typeof data.error === 'string' ? data.error.trim() : '';
-    const error = new Error(localizeError(rawError, data.code, response.status));
+    const error = new Error(localizeError(rawError, data.code, response.status, data));
+    if (data.code === 'login-required' || data.code === 'login-not-configured') setLoginToken('');
+    error.retryAfter = Number(data.retryAfter) || 0;
     error.status = response.status;
     error.code = data.code;
     error.authRequired = Boolean(data.authRequired);

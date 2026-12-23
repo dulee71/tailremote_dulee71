@@ -154,6 +154,10 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     } localKeyCleanup{persistLocalKey, state.localKey, localKeyOverride};
     state.web = std::move(web);
     state.directCfg = test ? DirectConfig{} : loadDirectConfig();
+    if (!test) {
+        state.login.attach(login::settingsStorage());
+        if (!login::kDirectNetworkAllowed) state.directCfg.enabled = false;
+    }
     if (!test && state.directCfg.enabled && state.directCfg.token.empty()) {
         state.directCfg.token = generateDirectToken();
         if (!state.directCfg.token.empty()) saveDirectConfig(state.directCfg);
@@ -464,6 +468,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     };
 
     registerCommonRoutes(server, false, state);
+    registerLoginRoutes(server, state);
     registerPeersRoute(server, state, progDisc, quitting, [&] {
         if (!test) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
     });
@@ -497,6 +502,8 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
             DirectConfig next = prev;
             if (body["enabled"].isBool())
                 next.enabled = body.boolean("enabled");
+            if (!test && next.enabled && !login::kDirectNetworkAllowed)
+                return replyError(res, "LAN / VPN direct access is turned off because it is not encrypted. Connect over Tailscale.", 403);
             if (auto pv = body["port"]; !pv.isNull()) {
                 if (!pv.isInt())
                     return replyError(res, "Direct port must be between 1024 and 65535 (excluding 7443 and 17581).", 400);
@@ -558,6 +565,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
             if (++ticks % 5 == 0) {
                 std::vector<std::shared_ptr<Session>> expired;
                 bool shouldRestore = false;
+                std::vector<uint64_t> streamingLogins;
                 {
                     std::lock_guard lock(mutex);
                     for (const auto& [k, active] : sessions) {
@@ -568,6 +576,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                             expired.push_back(std::move(it->second.session));
                             it = sessions.erase(it);
                         } else {
+                            if (it->second.loginId != 0) streamingLogins.push_back(it->second.loginId);
                             ++it;
                         }
                     }
@@ -580,6 +589,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                         }
                     }
                 }
+                for (const auto id : streamingLogins) state.login.keepAlive(id);
                 if (shouldRestore) {
                     std::lock_guard modeLock(state.displayModeMutex);
                     std::lock_guard lock(mutex);
@@ -641,7 +651,10 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                     for (const auto& s : targets) s->sendBinary(*event);
                 }
             }
-            if (ticks % 100 == 0) expireAuthFailures(state);
+            if (ticks % 100 == 0) {
+                expireAuthFailures(state);
+                state.login.expire();
+            }
             bool online = false;
             {
                 std::lock_guard lock(mutex);

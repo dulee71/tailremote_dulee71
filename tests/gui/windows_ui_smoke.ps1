@@ -4,7 +4,8 @@ param(
     [int]$Seed = 133742,
     [int]$FuzzActions = 220,
     [int]$LeakCycles = 20,
-    [int]$MaxSeconds = 15
+    [int]$MaxSeconds = 25,
+    [string]$ShotDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +31,9 @@ public static class WinGuiHarness {
     public const uint GR_USEROBJECTS = 1;
     public const uint WM_NULL = 0x0000;
     public const uint WM_CLOSE = 0x0010;
+    public const uint WM_SETTEXT = 0x000C;
+    public const uint WM_GETTEXT = 0x000D;
+    public const uint WM_COMMAND = 0x0111;
     public const uint WM_THEMECHANGED = 0x031A;
     public const uint WM_DPICHANGED = 0x02E0;
     public const uint WM_KEYDOWN = 0x0100;
@@ -57,6 +61,33 @@ public static class WinGuiHarness {
     }
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetDlgItem(IntPtr hDlg, int id);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")]
+    private static extern IntPtr SendText(IntPtr hWnd, uint msg, IntPtr wParam, string lParam);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")]
+    private static extern IntPtr ReadText(IntPtr hWnd, uint msg, IntPtr wParam, StringBuilder lParam);
+
+    public static void SetItemText(IntPtr dialog, int id, string text) {
+        SendText(GetDlgItem(dialog, id), WM_SETTEXT, IntPtr.Zero, text);
+    }
+
+    public static string ItemText(IntPtr dialog, int id) {
+        var sb = new StringBuilder(1024);
+        ReadText(GetDlgItem(dialog, id), WM_GETTEXT, (IntPtr)sb.Capacity, sb);
+        return sb.ToString();
+    }
+
+    public static bool ItemVisible(IntPtr dialog, int id) {
+        return IsWindowVisible(GetDlgItem(dialog, id));
+    }
+
+    public static void ClickItem(IntPtr dialog, int id) {
+        PostMessageW(dialog, WM_COMMAND, (IntPtr)id, GetDlgItem(dialog, id));
+    }
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
@@ -422,6 +453,8 @@ public sealed class MockHostServer : IDisposable {
     public bool Online { get; set; }
     public bool FailPeers { get; set; }
     public int PeerCount { get; set; }
+    public bool LoginConfigured { get; set; }
+    public int EnrollCount { get; private set; }
 
     public MockHostServer() {
         LaunchAtLogin = false;
@@ -430,6 +463,7 @@ public sealed class MockHostServer : IDisposable {
         Online = true;
         FailPeers = false;
         PeerCount = 2;
+        LoginConfigured = true;
 
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
@@ -515,6 +549,7 @@ public sealed class MockHostServer : IDisposable {
                             "\"launchAtLogin\":" + (LaunchAtLogin ? "true" : "false") + "," +
                             "\"remoteUnlock\":false," +
                             "\"virtualDisplayDriverInstalled\":true," +
+                            "\"remoteLogin\":{\"configured\":" + (LoginConfigured ? "true,\"username\":\"smoke\"" : "false") + "}," +
                             "\"direct\":{\"enabled\":" + (DirectEnabled ? "true" : "false") + ",\"port\":" + DirectPort +
                             ",\"error\":\"\",\"addresses\":" + addrs + "}," +
                             "\"update\":{\"current\":\"1.2.1\",\"state\":\"idle\",\"available\":\"\",\"progress\":0}}";
@@ -564,12 +599,29 @@ public sealed class MockHostServer : IDisposable {
                             json = "{}";
                         } else if (path == "/api/update/check") {
                             json = "{\"ok\":true,\"updateAvailable\":false,\"currentVersion\":\"1.2.1\"}";
+                        } else if (path == "/api/login/enroll") {
+                            EnrollCount++;
+                            json = "{\"secret\":\"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\",\"uri\":\"otpauth://totp/TailRemote:smoke%40Smoke%20PC?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=TailRemote\"}";
+                        } else if (path == "/api/login/confirm") {
+                            if (body.Contains("123456")) {
+                                LoginConfigured = true;
+                                var list = new StringBuilder();
+                                for (int i = 0; i < 10; i++)
+                                    list.Append(i > 0 ? "," : "").Append("\"ABCD-EFGH-JKLM-NP").Append((char)('A' + i)).Append("2\"");
+                                json = "{\"recoveryCodes\":[" + list + "]}";
+                            } else {
+                                code = 400;
+                                json = "{\"error\":\"wrong\",\"code\":\"enroll-otp\"}";
+                            }
                         } else if (path == "/api/wake") {
                             json = "{\"ok\":true,\"via\":\"This PC\"}";
                         } else {
                             code = 404;
                             json = "{}";
                         }
+                    } else if (method == "DELETE" && path == "/api/login/account" && origin == expectedOrigin) {
+                        LoginConfigured = false;
+                        json = "{}";
                     } else {
                         code = 404;
                         json = "{}";
@@ -577,7 +629,7 @@ public sealed class MockHostServer : IDisposable {
                 }
 
                 byte[] payload = Encoding.UTF8.GetBytes(json);
-                string statusText = code == 200 ? "OK" : code == 403 ? "Forbidden" : code == 503 ? "Service Unavailable" : "Not Found";
+                string statusText = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 403 ? "Forbidden" : code == 503 ? "Service Unavailable" : "Not Found";
                 string respHead = "HTTP/1.1 " + code + " " + statusText + "\r\n" +
                     "Content-Type: application/json\r\n" +
                     extraHeaders +
@@ -624,6 +676,22 @@ function Wait-Until {
         Start-Sleep -Milliseconds 15
     }
     throw "Timed out waiting for: $Label"
+}
+
+function Save-Shot {
+    param([IntPtr]$Hwnd, [string]$Name)
+    if (-not $ShotDir) { return }
+    Start-Sleep -Milliseconds 250
+    Add-Type -AssemblyName System.Drawing
+    [void](New-Item -ItemType Directory -Force -Path $ShotDir)
+    $r = [WinGuiHarness+RECT]::new()
+    [void][WinGuiHarness]::GetWindowRect($Hwnd, [ref]$r)
+    $bmp = [System.Drawing.Bitmap]::new($r.Right - $r.Left, $r.Bottom - $r.Top)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
+    $bmp.Save((Join-Path $ShotDir "$Name.png"))
+    $g.Dispose()
+    $bmp.Dispose()
 }
 
 function Start-IsolatedPanel {
@@ -728,19 +796,74 @@ try {
     if (-not $uia.Invoke($hwnd, 'TabDirect')) { throw "UIA Invoke(TabDirect) failed" }
     Wait-Until -Label 'Direct tab active' -TimeoutMs 4000 -Condition {
         $s = $uia.Snapshot($hwnd)
-        return $s.ContainsKey('DirToggle') -and (-not $s.ContainsKey('Copy'))
+        return $s.ContainsKey('LoginSetup') -and $s.ContainsKey('LoginRemove') -and (-not $s.ContainsKey('DirToggle')) -and (-not $s.ContainsKey('Copy'))
     } | Out-Null
 
-    if (-not $uia.Toggle($hwnd, 'DirToggle')) { throw "UIA Toggle(DirToggle) failed" }
-    Wait-Until -Label 'Direct enabled controls visible' -TimeoutMs 4000 -Condition {
+    $server.LoginConfigured = $false
+    Wait-Until -Label 'Account not set up' -TimeoutMs 6000 -Condition {
         $s = $uia.Snapshot($hwnd)
-        return $server.DirectEnabled -and $s.ContainsKey('DirCopyBtn') -and $s.ContainsKey('DirResetBtn') -and $s.ContainsKey('DirPortPill')
+        return (-not $s.ContainsKey('LoginRemove')) -and $s['LoginSetup'].Enabled
     } | Out-Null
+    [void]$uia.Invoke($hwnd, 'LoginSetup')
+    $dlg = Wait-Until -Label 'Account setup window' -TimeoutMs 4000 -Condition {
+        $d = [WinGuiHarness]::FindWindowForPid($proc.Id, 'TailRemote.LoginSetup')
+        if ($d -ne [IntPtr]::Zero -and [WinGuiHarness]::IsWindowVisible($d)) { return $d }
+        return $null
+    }
+    Save-Shot $hwnd '1-panel'
+    Save-Shot $dlg '2-account'
+    $next = 401; $user = 430; $password = 431; $again = 432; $key = 433; $otp = 434; $codes = 435; $errorText = 417
+    [WinGuiHarness]::SetItemText($dlg, $user, 'smoke')
+    [WinGuiHarness]::SetItemText($dlg, $password, 'correct horse battery')
+    [WinGuiHarness]::SetItemText($dlg, $again, 'different password')
+    [WinGuiHarness]::ClickItem($dlg, $next)
+    Wait-Until -Label 'Password mismatch message' -TimeoutMs 2000 -Condition {
+        return [WinGuiHarness]::ItemText($dlg, $errorText).Length -gt 0 -and $server.EnrollCount -eq 0
+    } | Out-Null
+    Save-Shot $dlg '3-mismatch'
+    [WinGuiHarness]::SetItemText($dlg, $again, 'correct horse battery')
+    [WinGuiHarness]::ClickItem($dlg, $next)
+    Wait-Until -Label 'QR step' -TimeoutMs 4000 -Condition {
+        return [WinGuiHarness]::ItemVisible($dlg, $otp) -and
+            [WinGuiHarness]::ItemText($dlg, $key) -eq 'GEZD GNBV GY3T QOJQ GEZD GNBV GY3T QOJQ'
+    } | Out-Null
+    Save-Shot $dlg '4-qr'
+    [WinGuiHarness]::SetItemText($dlg, $otp, '000000')
+    [WinGuiHarness]::ClickItem($dlg, $next)
+    Wait-Until -Label 'Wrong code message' -TimeoutMs 4000 -Condition {
+        return [WinGuiHarness]::ItemText($dlg, $errorText).Length -gt 0
+    } | Out-Null
+    [WinGuiHarness]::SetItemText($dlg, $otp, '123456')
+    [WinGuiHarness]::ClickItem($dlg, $next)
+    Wait-Until -Label 'Recovery codes' -TimeoutMs 4000 -Condition {
+        return [WinGuiHarness]::ItemVisible($dlg, $codes) -and
+            ([regex]::Matches([WinGuiHarness]::ItemText($dlg, $codes), '(?:[A-Z2-7]{4}-){3}[A-Z2-7]{4}')).Count -eq 10
+    } | Out-Null
+    Save-Shot $dlg '5-recovery'
+    [void][WinGuiHarness]::PostMessageW($dlg, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
+    [void][WinGuiHarness]::PingWindow($dlg, 2000)
+    if (-not [WinGuiHarness]::IsWindow($dlg)) { throw 'Recovery codes closed before Done was pressed' }
+    [WinGuiHarness]::ClickItem($dlg, $next)
+    Wait-Until -Label 'Account set up' -TimeoutMs 6000 -Condition {
+        return (-not [WinGuiHarness]::IsWindow($dlg)) -and $uia.Snapshot($hwnd).ContainsKey('LoginRemove')
+    } | Out-Null
+
+    [void]$uia.Invoke($hwnd, 'LoginRemove')
+    $confirm = Wait-Until -Label 'Remove confirmation' -TimeoutMs 4000 -Condition {
+        $d = [WinGuiHarness]::FindWindowForPid($proc.Id, '#32770')
+        if ($d -ne [IntPtr]::Zero -and [WinGuiHarness]::IsWindowVisible($d)) { return $d }
+        return $null
+    }
+    [WinGuiHarness]::ClickItem($confirm, 6)
+    Wait-Until -Label 'Account removed' -TimeoutMs 6000 -Condition {
+        return (-not $server.LoginConfigured) -and (-not $uia.Snapshot($hwnd).ContainsKey('LoginRemove'))
+    } | Out-Null
+    $server.LoginConfigured = $true
 
     if (-not $uia.Invoke($hwnd, 'TabTailscale')) { throw "UIA Invoke(TabTailscale) failed" }
     Wait-Until -Label 'Tailscale tab active' -TimeoutMs 4000 -Condition {
         $s = $uia.Snapshot($hwnd)
-        return $s.ContainsKey('Copy') -and (-not $s.ContainsKey('DirToggle'))
+        return $s.ContainsKey('Copy') -and (-not $s.ContainsKey('LoginSetup'))
     } | Out-Null
 
     [void][WinGuiHarness]::MoveWindow($hwnd, 80, 80, 520, 460, $true)
@@ -779,23 +902,23 @@ try {
     }
 
     if (-not $uia.Invoke($hwnd, 'TabDirect')) { throw "UIA Invoke(TabDirect) for leak check failed" }
-    Wait-Until -Label 'DirPortPill ready for leak check' -TimeoutMs 4000 -Condition {
+    Wait-Until -Label 'LoginSetup ready for leak check' -TimeoutMs 4000 -Condition {
         $s = $uia.Snapshot($hwnd)
-        return $s.ContainsKey('DirPortPill') -and $s['DirPortPill'].Enabled
+        return $s.ContainsKey('LoginSetup') -and $s['LoginSetup'].Enabled
     } | Out-Null
 
     $openClosePopover = {
         param([int]$TargetPid, [IntPtr]$PanelHwnd)
-        [void]$uia.Invoke($PanelHwnd, 'DirPortPill')
-        $pop = Wait-Until -Label 'TailRemote.PortPopover open' -TimeoutMs 2500 -Condition {
-            $p = [WinGuiHarness]::FindWindowForPid($TargetPid, 'TailRemote.PortPopover')
+        [void]$uia.Invoke($PanelHwnd, 'LoginSetup')
+        $pop = Wait-Until -Label 'TailRemote.LoginSetup open' -TimeoutMs 2500 -Condition {
+            $p = [WinGuiHarness]::FindWindowForPid($TargetPid, 'TailRemote.LoginSetup')
             if ($p -ne [IntPtr]::Zero -and [WinGuiHarness]::IsWindowVisible($p)) { return $p }
             return $null
         }
         [void][WinGuiHarness]::PingWindow($pop, 2000)
         [void][WinGuiHarness]::PostMessageW($pop, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
-        Wait-Until -Label 'TailRemote.PortPopover close' -TimeoutMs 2500 -Condition {
-            return [WinGuiHarness]::FindWindowForPid($TargetPid, 'TailRemote.PortPopover') -eq [IntPtr]::Zero
+        Wait-Until -Label 'TailRemote.LoginSetup close' -TimeoutMs 2500 -Condition {
+            return [WinGuiHarness]::FindWindowForPid($TargetPid, 'TailRemote.LoginSetup') -eq [IntPtr]::Zero
         } | Out-Null
     }
 
@@ -869,7 +992,7 @@ try {
     $dpis = @(96, 120, 144, 192)
     $reopenCount = 0
     $seenActions = [System.Collections.Generic.HashSet[int]]::new()
-    $safeClickTargets = @('TabTailscale', 'TabDirect', 'Login', 'DirToggle', 'DirResetBtn')
+    $safeClickTargets = @('TabTailscale', 'TabDirect', 'Login', 'LoginSetup')
 
     for ($i = 1; $i -le $FuzzActions; $i++) {
         $proc = $activeSession.Proc
@@ -900,20 +1023,20 @@ try {
                 [void]$uia.Toggle($hwnd, 'Login')
             }
             5 {
-                [void]$uia.Toggle($hwnd, 'DirToggle')
+                $server.LoginConfigured = ((& $nextRand 2) -eq 0)
             }
             6 {
                 $s = $uia.Snapshot($hwnd)
-                if ($s.ContainsKey('DirPortPill') -and $s['DirPortPill'].Enabled) {
-                    [void]$uia.Invoke($hwnd, 'DirPortPill')
-                    $pop = [WinGuiHarness]::FindWindowForPid($proc.Id, 'TailRemote.PortPopover')
+                if ($s.ContainsKey('LoginSetup') -and $s['LoginSetup'].Enabled) {
+                    [void]$uia.Invoke($hwnd, 'LoginSetup')
+                    $pop = [WinGuiHarness]::FindWindowForPid($proc.Id, 'TailRemote.LoginSetup')
                     if ($pop -ne [IntPtr]::Zero) {
                         [void][WinGuiHarness]::PostMessageW($pop, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
                     }
                 }
             }
             7 {
-                [void]$uia.Invoke($hwnd, 'DirResetBtn')
+                [void]$uia.Invoke($hwnd, 'LoginSetup')
             }
             8 {
                 $s = $uia.Snapshot($hwnd)
@@ -958,7 +1081,7 @@ try {
             $reopenCount++
         }
         if (($i % 25) -eq 0) {
-            $pop = [WinGuiHarness]::FindWindowForPid($activeSession.Proc.Id, 'TailRemote.PortPopover')
+            $pop = [WinGuiHarness]::FindWindowForPid($activeSession.Proc.Id, 'TailRemote.LoginSetup')
             if ($pop -ne [IntPtr]::Zero) {
                 [void][WinGuiHarness]::PostMessageW($pop, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
             }
@@ -968,7 +1091,7 @@ try {
         }
     }
 
-    $pop = [WinGuiHarness]::FindWindowForPid($activeSession.Proc.Id, 'TailRemote.PortPopover')
+    $pop = [WinGuiHarness]::FindWindowForPid($activeSession.Proc.Id, 'TailRemote.LoginSetup')
     if ($pop -ne [IntPtr]::Zero) {
         [void][WinGuiHarness]::PostMessageW($pop, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
     }

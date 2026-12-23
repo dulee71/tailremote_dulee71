@@ -584,6 +584,8 @@ void activate(int id) {
         }
         return;
     }
+    case LoginSetup: openLoginDialog(); return;
+    case LoginRemove: removeLoginAccount(); return;
     case DirToggle: {
         toggleDirectOptimistic(!model.directEnabled);
         return;

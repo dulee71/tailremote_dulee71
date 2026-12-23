@@ -7,7 +7,8 @@ namespace {
 
 std::vector<int> visibleInteractiveIds() {
     std::vector<int> ids{TabTailscale, TabDirect, WinMinBtn, WinCloseBtn, Copy, TsOpenConsole,
-                         TsCopyAiBtn, DirPortPill, DirToggle, DirCopyAiBtn, DirAddrCombo, DirCopyBtn, DirResetBtn};
+                         TsCopyAiBtn, DirPortPill, DirToggle, DirCopyAiBtn, DirAddrCombo, DirCopyBtn, DirResetBtn,
+                           LoginSetup, LoginRemove};
     for (int id = FirstPeer; id < int(controls.size()); ++id) ids.push_back(id);
     ids.insert(ids.end(), {FooterVersion, RemoteUnlock, Login});
     std::erase_if(ids, [](int id) { return id < 0 || id >= int(controls.size()) || !controls[id].visible; });
@@ -40,6 +41,8 @@ std::wstring automationIdFor(int id) {
     case DirResetBtn:   return L"DirResetBtn";
     case DirPortPill:   return L"DirPortPill";
     case DirAddrCombo:  return L"DirAddrCombo";
+    case LoginSetup:    return L"LoginSetup";
+    case LoginRemove:   return L"LoginRemove";
     case FooterVersion: return L"FooterVersion";
     case RemoteUnlock:  return L"RemoteUnlock";
     case Login:         return L"Login";
@@ -56,7 +59,7 @@ std::wstring automationIdFor(int id) {
 std::wstring nameFor(int id) {
     switch (id) {
     case TabTailscale: return L"Tailscale";
-    case TabDirect:    return L"LAN / VPN";
+    case TabDirect:    return kLoginTab ? T(tv::i18n::Key::LoginTab) : L"LAN / VPN";
     case WinMinBtn:    return L"Minimize";
     case WinCloseBtn:  return L"Close";
     case DirToggle:    return T(tv::i18n::Key::DirectCardTitle);

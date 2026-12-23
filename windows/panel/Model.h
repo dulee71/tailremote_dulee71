@@ -43,6 +43,8 @@ struct Snapshot {
     std::string updateCurrent, updateAvailable, updateNotes;
     double updateProgress = 0.0;
     std::vector<std::string> controllingPeerIds;
+    bool loginKnown = false, loginConfigured = false;
+    std::string loginUsername;
 };
 inline uint16_t apiPort() {
     static const uint16_t cached = []() -> uint16_t {
@@ -161,6 +163,11 @@ inline Snapshot fetch(std::optional<bool> setting) {
             });
         });
     }
+    if (auto l = status["remoteLogin"]; l.isObject()) {
+        s.loginKnown = true;
+        s.loginConfigured = l.boolean("configured", false);
+        s.loginUsername = l.str("username");
+    }
     if (auto u = status["update"]; u.isObject()) {
         s.updateCurrent = u.str("current");
         s.updateState = u.str("state", "idle");
@@ -268,6 +275,21 @@ inline std::optional<DiscoverResult> discover(bool progressive = false, size_t s
                              std::move(dtype), viewing, std::move(idStr), available, canWake, std::move(mac), std::move(lastSeen)});
     });
     return out;
+}
+struct LoginCall {
+    uint32_t status = 0; // 0이면 앱에 닿지 못한 것이다.
+    std::string body;
+};
+inline LoginCall loginRequest(const wchar_t *method, const wchar_t *path, const std::string &body) {
+    const std::wstring headers = jsonHeaders();
+    tv::http::RequestOptions opts;
+    opts.method = method;
+    opts.path = path;
+    opts.headers = headers.c_str();
+    opts.body = body;
+    opts.maxBytes = 32768;
+    auto resp = tv::http::requestDirect(L"127.0.0.1", apiPort(), opts, 2000, 2000, 3000, 20000);
+    return resp.transportOk ? LoginCall{resp.status, std::move(resp.body)} : LoginCall{};
 }
 struct WakeCallResult {
     bool ok = false;
