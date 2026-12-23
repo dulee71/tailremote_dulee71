@@ -291,3 +291,40 @@ jobs:
 
       - name: Run macOS release contract tests
         run: python3 -m unittest -v tests/macos/test_release_contract.py
+
+  macos-intel-app:
+    name: macOS Intel App (${{ matrix.part }})
+    needs: changes
+    if: >-
+      needs.changes.outputs.macos == 'true' &&
+      (github.repository != 'LewisOrton/tailremote-dev' || github.event_name == 'workflow_dispatch')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [release, ui-test]
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Cache Mbed TLS (macOS)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: tailrtc/.deps/mbedtls-min
+          key: mbedtls-macos-${{ runner.arch }}-${{ hashFiles('tailrtc/scripts/build_mbedtls_min.sh', 'tailrtc/third_party/mbedtls_tailrtc_config.h', 'tailrtc/third_party/apple_alt/**') }}
+
+      - name: Build minimal Mbed TLS 3.6.x
+        run: ./tailrtc/scripts/build_mbedtls_min.sh
+
+      - name: Build TailRemote.app
+        if: matrix.part == 'release'
+        run: |
+          ./macos/build.sh
+          lipo -archs macos/.build/TailRemote.app/Contents/MacOS/TailRemote | grep -x x86_64
+          test -f macos/.build/TailRemote.app/Contents/Resources/Web/login-strings.js
+
+      - name: Run native UI smoke & fuzz tests
+        if: matrix.part == 'ui-test'
+        run: |
+          ./macos/build.sh --ui-test
+          python3 tests/macos/ui_smoke_fuzz.py --timeout 60

@@ -36,6 +36,16 @@
 
 <br />
 
+> ## 이 포크에서 달라진 점: 원격 접속 로그인
+>
+> 원래 TailRemote는 같은 tailnet에 있으면 별도 인증 없이 접속됩니다. 이 포크는 **접속받는 기기**가 접속 계정·비밀번호·OTP를 확인합니다. 윈도우와 맥(인텔 포함)에 적용됩니다.
+>
+> 1. 접속받을 기기의 앱에서 **접속 계정** 탭 → **등록**을 누르고 QR 코드를 OTP 앱으로 찍습니다. 등록하기 전에는 원격 접속이 모두 거부됩니다.
+> 2. 마지막에 나오는 복구 코드 10개를 따로 보관합니다. OTP 기기를 쓸 수 없을 때 OTP 대신 한 번씩 쓸 수 있습니다.
+> 3. 다른 기기의 **내 기기**에서 **연결**을 누르면 로그인 창이 나옵니다. 5회 틀리면 그 기기는 10분 동안 잠깁니다.
+>
+> LAN / VPN 직접 연결은 암호화되지 않아 끄고, 공식 자동 업데이트는 로그인 기능을 덮어쓰므로 끕니다. 리눅스 호스트에는 로그인이 없습니다. 자세한 내용은 [SECURITY.md](SECURITY.md)를 보세요.
+
 > Every modern browser already decodes hardware HEVC over WebRTC. Your devices already share an encrypted WireGuard tunnel. Yet remote desktop software still demands 100 MB Electron clients, cloud accounts, and third-party relays.
 >
 > **TailRemote is the missing 0.5 MB native host.** Install it on macOS, Windows, or Linux (Wayland), open a link or scan a QR code on any desktop, iPad, or phone, and your screen is right there - at up to 120fps, peer-to-peer.
