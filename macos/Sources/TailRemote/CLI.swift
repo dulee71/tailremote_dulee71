@@ -285,6 +285,7 @@ enum TailRemoteCLI {
         let json: String
         switch action {
         case "on":
+            guard RemoteLogin.directNetworkAllowed else { return failC(DirectNetwork.disabledMessage) }
             setEnabled = true
             setPort = intFlag("--port", in: args)
             if let p = setPort {

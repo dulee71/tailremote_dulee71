@@ -55,6 +55,7 @@ final class LocalManagementAuthTests: XCTestCase {
             },
             createUpload: { _, _, _, _, _, _ in throw SocketFailure("unused") },
             downloadLookup: { _ in nil },
+            remoteGate: { _, _, _ in nil },
             localKeyURL: keyURL
         )
         let runTask = Task { try await server.run() }

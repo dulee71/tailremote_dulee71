@@ -112,6 +112,33 @@ extension AppLanguage {
     time.minAgo
     time.hourAgo
     time.dayAgo
+    login.tab
+    login.title
+    login.notSetUp
+    login.setUp
+    login.setUpButton
+    login.change
+    login.remove
+    login.removeConfirm
+    login.user
+    login.password
+    login.passwordAgain
+    login.next
+    login.scanHint
+    login.key
+    login.otp
+    login.confirm
+    login.recoveryTitle
+    login.recoveryHint
+    login.copyCodes
+    login.cancel
+    login.done
+    login.errUser
+    login.errPassword
+    login.errMismatch
+    login.errOtp
+    login.errExpired
+    login.errFailed
     """
 
     private static let rawTables: [(String, String)] = [
@@ -186,6 +213,33 @@ extension AppLanguage {
         {n}m ago
         {n}h ago
         {n}d ago
+        Sign-in
+        Remote access account
+        Not set up. No one can connect to this device yet.
+        {name} · password and one-time code required
+        Set Up
+        Change
+        Remove
+        Remove the account and end remote connections? No one can connect until you set it up again.
+        Account
+        Password (10 or more characters)
+        Repeat password
+        Next
+        Scan this with an authenticator app, then enter the 6-digit code.
+        Setup key
+        6-digit code
+        Confirm
+        Recovery codes
+        If you lose your authenticator, enter one of these instead of the code. Each works once and they are not shown again.
+        Copy Codes
+        Cancel
+        Done
+        Enter an account name (up to 48 letters).
+        Use a password of at least 10 characters.
+        The passwords do not match.
+        The code is incorrect. Check that the clock on this device is right.
+        Setup timed out. Start again.
+        Could not save the account.
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -258,6 +312,33 @@ extension AppLanguage {
         {n} 分钟前
         {n} 小时前
         {n} 天前
+        登录
+        远程访问账户
+        尚未设置，目前无法远程连接此设备。
+        {name} · 需要密码和一次性验证码
+        设置
+        更改
+        移除
+        要移除账户并断开所有远程连接吗？重新设置之前将无法连接。
+        账户
+        密码（至少 10 个字符）
+        再次输入密码
+        下一步
+        使用身份验证器应用扫描，然后输入 6 位验证码。
+        设置密钥
+        6 位验证码
+        确认
+        恢复代码
+        丢失验证器时，可用其中一个代替验证码。每个只能使用一次，且不会再次显示。
+        复制代码
+        取消
+        完成
+        请输入账户名（最多 48 个字母）。
+        密码至少需要 10 个字符。
+        两次输入的密码不一致。
+        验证码不正确。请检查此设备的时间是否准确。
+        设置已超时，请重新开始。
+        无法保存账户。
         """),
         ("zh-Hant", """
         TailRemote · 僅本機
@@ -330,6 +411,33 @@ extension AppLanguage {
         {n} 分鐘前
         {n} 小時前
         {n} 天前
+        登入
+        遠端存取帳號
+        尚未設定，目前無法遠端連線到此裝置。
+        {name} · 需要密碼和一次性驗證碼
+        設定
+        變更
+        移除
+        要移除帳號並中斷所有遠端連線嗎？重新設定之前將無法連線。
+        帳號
+        密碼（至少 10 個字元）
+        再次輸入密碼
+        下一步
+        使用驗證器應用程式掃描，然後輸入 6 位數驗證碼。
+        設定金鑰
+        6 位數驗證碼
+        確認
+        復原碼
+        遺失驗證器時，可用其中一個代替驗證碼。每個只能使用一次，且不會再次顯示。
+        複製代碼
+        取消
+        完成
+        請輸入帳號名稱（最多 48 個字母）。
+        密碼至少需要 10 個字元。
+        兩次輸入的密碼不一致。
+        驗證碼不正確。請檢查此裝置的時間是否正確。
+        設定已逾時，請重新開始。
+        無法儲存帳號。
         """),
         ("ja", """
         TailRemote · ローカル
@@ -402,6 +510,33 @@ extension AppLanguage {
         {n}分前
         {n}時間前
         {n}日前
+        サインイン
+        リモートアクセス用アカウント
+        未設定です。まだ誰もこのデバイスに接続できません。
+        {name} · パスワードとワンタイムコードが必要
+        設定
+        変更
+        削除
+        アカウントを削除し、リモート接続をすべて切断しますか？再設定するまで接続できません。
+        アカウント
+        パスワード（10文字以上）
+        パスワードの再入力
+        次へ
+        認証アプリで読み取り、6桁のコードを入力してください。
+        セットアップキー
+        6桁のコード
+        確認
+        リカバリーコード
+        認証アプリを使えないときは、コードの代わりに1つ入力します。各コードは1回限りで、再表示されません。
+        コードをコピー
+        キャンセル
+        完了
+        アカウント名を入力してください（英字48文字以内）。
+        パスワードは10文字以上にしてください。
+        パスワードが一致しません。
+        コードが正しくありません。このデバイスの時刻を確認してください。
+        設定の有効時間が過ぎました。最初からやり直してください。
+        アカウントを保存できませんでした。
         """),
         ("ko", """
         TailRemote · 로컬
@@ -474,6 +609,33 @@ extension AppLanguage {
         {n}분 전
         {n}시간 전
         {n}일 전
+        접속 계정
+        원격 접속 계정
+        등록 전에는 아무도 이 기기에 원격으로 접속할 수 없습니다.
+        {name} · 비밀번호와 OTP 필요
+        등록
+        변경
+        삭제
+        계정을 삭제하고 원격 연결을 모두 끊을까요? 다시 등록하기 전에는 접속할 수 없습니다.
+        접속 계정
+        비밀번호 (10자 이상)
+        비밀번호 다시 입력
+        다음
+        OTP 앱으로 QR 코드를 찍은 뒤 6자리 번호를 입력하세요.
+        직접 입력용 키
+        OTP 6자리
+        확인
+        복구 코드
+        OTP 기기를 쓸 수 없을 때 OTP 대신 하나를 입력하세요. 각각 한 번만 쓸 수 있고, 다시 볼 수 없습니다.
+        코드 복사
+        취소
+        완료
+        접속 계정을 입력하세요. 영문 48자, 한글 16자까지 쓸 수 있습니다.
+        비밀번호는 10자 이상이어야 합니다.
+        두 비밀번호가 서로 다릅니다.
+        번호가 맞지 않습니다. 이 기기의 시계가 정확한지 확인하세요.
+        등록 시간이 지났습니다. 처음부터 다시 하세요.
+        계정을 저장하지 못했습니다.
         """),
         ("de", """
         TailRemote · Lokal
@@ -546,6 +708,33 @@ extension AppLanguage {
         vor {n} Min.
         vor {n} Std.
         vor {n} T.
+        Anmeldung
+        Fernzugriffskonto
+        Nicht eingerichtet. Noch kann sich niemand mit diesem Gerät verbinden.
+        {name} · Passwort und Einmalcode erforderlich
+        Einrichten
+        Ändern
+        Entfernen
+        Konto entfernen und Fernverbindungen trennen? Bis zur erneuten Einrichtung ist keine Verbindung möglich.
+        Konto
+        Passwort (mindestens 10 Zeichen)
+        Passwort wiederholen
+        Weiter
+        Mit einer Authenticator-App scannen und den 6-stelligen Code eingeben.
+        Einrichtungsschlüssel
+        6-stelliger Code
+        Bestätigen
+        Wiederherstellungscodes
+        Ohne Authenticator statt des Codes einen davon eingeben. Jeder gilt einmal und wird nicht erneut angezeigt.
+        Codes kopieren
+        Abbrechen
+        Fertig
+        Kontonamen eingeben (höchstens 48 Buchstaben).
+        Das Passwort muss mindestens 10 Zeichen lang sein.
+        Die Passwörter stimmen nicht überein.
+        Der Code ist falsch. Prüfe, ob die Uhr dieses Geräts stimmt.
+        Zeit abgelaufen. Bitte neu beginnen.
+        Das Konto konnte nicht gespeichert werden.
         """),
         ("fr", """
         TailRemote · Local
@@ -618,6 +807,33 @@ extension AppLanguage {
         il y a {n} min
         il y a {n} h
         il y a {n} j
+        Connexion
+        Compte d’accès à distance
+        Non configuré. Personne ne peut encore se connecter à cet appareil.
+        {name} · mot de passe et code à usage unique requis
+        Configurer
+        Modifier
+        Supprimer
+        Supprimer le compte et couper les connexions à distance ? Aucune connexion ne sera possible avant une nouvelle configuration.
+        Compte
+        Mot de passe (10 caractères minimum)
+        Répéter le mot de passe
+        Suivant
+        Scannez avec une application d’authentification, puis saisissez le code à 6 chiffres.
+        Clé de configuration
+        Code à 6 chiffres
+        Confirmer
+        Codes de récupération
+        Sans votre application, saisissez l’un d’eux à la place du code. Chacun sert une fois et ne sera plus affiché.
+        Copier les codes
+        Annuler
+        Terminé
+        Saisissez un nom de compte (48 lettres maximum).
+        Utilisez un mot de passe d’au moins 10 caractères.
+        Les mots de passe ne correspondent pas.
+        Code incorrect. Vérifiez que l’heure de cet appareil est exacte.
+        Délai dépassé. Recommencez.
+        Impossible d’enregistrer le compte.
         """),
         ("es", """
         TailRemote · Local
@@ -690,6 +906,33 @@ extension AppLanguage {
         hace {n} min
         hace {n} h
         hace {n} d
+        Acceso
+        Cuenta de acceso remoto
+        Sin configurar. Nadie puede conectarse todavía a este dispositivo.
+        {name} · requiere contraseña y código de un solo uso
+        Configurar
+        Cambiar
+        Eliminar
+        ¿Eliminar la cuenta y cortar las conexiones remotas? Nadie podrá conectarse hasta que la configures de nuevo.
+        Cuenta
+        Contraseña (10 caracteres o más)
+        Repetir contraseña
+        Siguiente
+        Escanéalo con una app de autenticación e introduce el código de 6 dígitos.
+        Clave de configuración
+        Código de 6 dígitos
+        Confirmar
+        Códigos de recuperación
+        Si pierdes el autenticador, introduce uno en lugar del código. Cada uno sirve una vez y no se vuelve a mostrar.
+        Copiar códigos
+        Cancelar
+        Listo
+        Introduce un nombre de cuenta (máximo 48 letras).
+        Usa una contraseña de al menos 10 caracteres.
+        Las contraseñas no coinciden.
+        El código no es correcto. Comprueba la hora de este dispositivo.
+        Se agotó el tiempo. Empieza de nuevo.
+        No se pudo guardar la cuenta.
         """),
         ("pt", """
         TailRemote · Local
@@ -762,6 +1005,33 @@ extension AppLanguage {
         há {n} min
         há {n} h
         há {n} d
+        Acesso
+        Conta de acesso remoto
+        Não configurada. Ninguém pode se conectar a este dispositivo ainda.
+        {name} · exige senha e código de uso único
+        Configurar
+        Alterar
+        Remover
+        Remover a conta e encerrar as conexões remotas? Ninguém poderá se conectar até você configurá-la novamente.
+        Conta
+        Senha (10 ou mais caracteres)
+        Repita a senha
+        Avançar
+        Escaneie com um app autenticador e digite o código de 6 dígitos.
+        Chave de configuração
+        Código de 6 dígitos
+        Confirmar
+        Códigos de recuperação
+        Se perder o autenticador, digite um destes no lugar do código. Cada um funciona uma vez e não será exibido de novo.
+        Copiar códigos
+        Cancelar
+        Concluir
+        Digite um nome de conta (até 48 letras).
+        Use uma senha com pelo menos 10 caracteres.
+        As senhas não coincidem.
+        O código está incorreto. Verifique o relógio deste dispositivo.
+        O tempo esgotou. Comece de novo.
+        Não foi possível salvar a conta.
         """),
     ]
 }

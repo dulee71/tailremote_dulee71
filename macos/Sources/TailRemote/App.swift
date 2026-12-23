@@ -108,6 +108,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             PlatformStatusCache.shared.invalidate()
         }
 
+        if !uiTestMode { host.login.attach(.settings()) }
+        if !RemoteLogin.directNetworkAllowed { host.directConfig.enabled = false }
         let resources = Bundle.main.resourceURL!.appendingPathComponent("Web")
         let transfer = host.transfer
         server = HostHTTPServer(
@@ -133,6 +135,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     guard let entry = host.transfer.download(for: token) else { return nil }
                     return (entry.url, entry.name)
                 }
+            },
+            remoteGate: { [host] path, token, clientIP in
+                await host.authorizeRemote(path: path, token: token, clientIP: clientIP)
             },
             localKeyURL: uiTestMode ? nil : LocalKeyStore.defaultURL
         )

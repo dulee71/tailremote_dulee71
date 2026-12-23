@@ -192,6 +192,15 @@ final class MediaEngine {
         for id in ids { close(sessionID: id) }
     }
 
+    var loginIDs: Set<UInt64> { Set(sessions.values.compactMap(\.loginID)) }
+    var onLoginSessionClosed: ((UInt64) -> Void)?
+
+    /// nil이면 원격 로그인으로 연 세션을 모두 끊는다.
+    func endLoginSessions(_ loginID: UInt64?) {
+        let ids = sessions.filter { !$0.value.direct && (loginID == nil || $0.value.loginID == loginID) }.map(\.key)
+        for id in ids { close(sessionID: id) }
+    }
+
     func endViewers(address: String?) {
         guard let address else { return }
         for (id, session) in sessions where session.viewer?.TailscaleIPs?.contains(address) == true {
@@ -217,7 +226,7 @@ final class MediaEngine {
     }
 
     func answer(sdp: String, displayID: CGDirectDisplayID, fps: Int, maxBitrateMbps: Int? = nil, showCursor: Bool = false, codec: String?,
-                preferredCodec: String? = nil, hevcLevel: Int? = nil, maxCaptureSize: (width: Int, height: Int)? = nil, audio: Bool, hostIPs: [String], viewer: TSAccess.Node?, direct: Bool = false, ownerClientIP: String? = nil, switchDirection: Bool, clientID: String? = nil, trace: Bool = false) async throws -> (sessionID: String, sdp: String) {
+                preferredCodec: String? = nil, hevcLevel: Int? = nil, maxCaptureSize: (width: Int, height: Int)? = nil, audio: Bool, hostIPs: [String], viewer: TSAccess.Node?, direct: Bool = false, ownerClientIP: String? = nil, switchDirection: Bool, clientID: String? = nil, loginID: UInt64? = nil, trace: Bool = false) async throws -> (sessionID: String, sdp: String) {
         let id = UUID().uuidString
         let transport = try backend.makeSession()
         let capture = MediaCapture(transport: transport)
@@ -233,7 +242,8 @@ final class MediaEngine {
             viewer: viewer,
             direct: direct,
             ownerClientIP: ownerClientIP,
-            clientID: clientID
+            clientID: clientID,
+            loginID: loginID
         )
         session.didFinish = { [weak self] in Task { @MainActor in self?.close(sessionID: id) } }
         session.didCaptureStop = { [weak self] in self?.scheduleCaptureRestart() }
@@ -390,6 +400,7 @@ final class MediaEngine {
     func close(sessionID: String) {
         let removed = sessions.removeValue(forKey: sessionID)
         removed?.shutdown()
+        if let loginID = removed?.loginID { onLoginSessionClosed?(loginID) }
         updateActivity()
         if removed != nil && sessions.isEmpty {
             onAllSessionsClosed?()
@@ -409,6 +420,7 @@ private final class ActiveSession {
     let direct: Bool
     let ownerClientIP: String?
     let clientID: String?
+    let loginID: UInt64?
     private let controls: PlatformInputSession
 
     var didFinish: (() -> Void)?
@@ -424,7 +436,7 @@ private final class ActiveSession {
     private var cursorTask: Task<Void, Never>?
     private var lastCursorShape: String = "default"
 
-    init(transport: TailRTCSession, capture: MediaCapture, displayID: CGDirectDisplayID, viewer: TSAccess.Node?, direct: Bool, ownerClientIP: String? = nil, clientID: String? = nil) {
+    init(transport: TailRTCSession, capture: MediaCapture, displayID: CGDirectDisplayID, viewer: TSAccess.Node?, direct: Bool, ownerClientIP: String? = nil, clientID: String? = nil, loginID: UInt64? = nil) {
         self.transport = transport
         self.capture = capture
         self.displayID = displayID
@@ -432,6 +444,7 @@ private final class ActiveSession {
         self.direct = direct
         self.ownerClientIP = ownerClientIP
         self.clientID = clientID
+        self.loginID = loginID
         self.controls = PlatformInputSession(display: displayID)
     }
 

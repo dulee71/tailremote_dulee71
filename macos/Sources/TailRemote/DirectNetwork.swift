@@ -101,6 +101,8 @@ struct DirectNetworkInterface: Equatable, Sendable {
 }
 
 enum DirectNetwork {
+    static let disabledMessage = "LAN / VPN direct access is turned off because it is not encrypted. Connect over Tailscale."
+
     static func interfaces() -> [DirectNetworkInterface] {
         enumerateInterfaces(collectLinkLocal: false).active
     }

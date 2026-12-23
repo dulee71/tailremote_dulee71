@@ -3,7 +3,8 @@ import Foundation
 
 @MainActor
 final class AppUpdater {
-    static let shared = AppUpdater()
+    /// 공식판으로 덮이면 원격 로그인이 사라지므로 이 빌드는 공식 업데이트를 확인하거나 설치하지 않는다.
+    static let shared = AppUpdater(officialUpdates: false)
     static let didChangeNotification = Notification.Name("TailRemoteAppUpdaterDidChange")
 
     static let manifestURL = URL(string: "https://updates.tailremote.com/latest.json")!
@@ -30,10 +31,14 @@ final class AppUpdater {
     private let executableURLProvider: @Sendable () -> URL?
     private let cachedInitialVersion: String?
 
+    let officialUpdates: Bool
+
     init(
+        officialUpdates: Bool = true,
         makeSessionConfiguration: @escaping () -> URLSessionConfiguration = { .ephemeral },
         executableURLProvider: @escaping @Sendable () -> URL? = { InstalledAppBundle.currentProcessExecutableURL() }
     ) {
+        self.officialUpdates = officialUpdates
         self.makeSessionConfiguration = makeSessionConfiguration
         self.executableURLProvider = executableURLProvider
         self.cachedInitialVersion = InstalledAppBundle.resolve(executableURL: executableURLProvider())?.version
@@ -121,6 +126,10 @@ final class AppUpdater {
         showAlerts: Bool = true,
         completion: (@MainActor (String?) -> Void)? = nil
     ) {
+        guard officialUpdates else {
+            completion?("Official updates are turned off in this build because they would remove remote sign-in.")
+            return
+        }
         switch state {
         case .checking, .downloading, .verifying, .installing:
             completion?(nil)

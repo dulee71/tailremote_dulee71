@@ -76,7 +76,7 @@ final class StatusBadgeAppearanceTests: XCTestCase {
             selectedDirectAddress: "",
             directError: nil,
             directCopied: false,
-            shareTab: .direct,
+            shareTab: .account,
             aiCopiedTarget: nil,
             updaterState: .idle,
             appVersion: "2.2.0"

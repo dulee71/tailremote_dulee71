@@ -44,6 +44,7 @@ final class HostHTTPServerServeAvailabilityTests: XCTestCase {
                 }
             },
             downloadLookup: { _ in nil },
+            remoteGate: { _, _, _ in nil },
             tailscaleProxyVerifier: { _, _, _ in true }
         )
         let instance = server!

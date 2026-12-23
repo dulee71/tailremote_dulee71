@@ -36,6 +36,8 @@ struct HubState: Equatable {
     let aiCopiedTarget: AICopyTarget?
     let updaterState: AppUpdater.State
     let appVersion: String
+    /// 등록된 원격 접속 계정. 없으면 nil
+    var loginUsername: String? = nil
 
     static func activeDirectIP(
         enabled: Bool,
@@ -176,14 +178,17 @@ final class HubViewModel {
     var directCopied = false {
         didSet { if directCopied != oldValue { notifyChange() } }
     }
-    var shareTab: ShareTab = (UserDefaults.standard.string(forKey: "ShareTab") == "direct" ? .direct : .tailscale) {
+    var loginUsername: String? {
+        didSet { if loginUsername != oldValue { notifyChange() } }
+    }
+    var shareTab: ShareTab = (UserDefaults.standard.string(forKey: "ShareTab") == "account" ? .account : .tailscale) {
         didSet {
             #if !TAILREMOTE_RELEASE_APP || TAILREMOTE_UI_TEST
             if !UITestHarness.isEnabled(CommandLine.arguments) {
-                UserDefaults.standard.set(shareTab == .direct ? "direct" : "tailscale", forKey: "ShareTab")
+                UserDefaults.standard.set(shareTab == .account ? "account" : "tailscale", forKey: "ShareTab")
             }
             #else
-            UserDefaults.standard.set(shareTab == .direct ? "direct" : "tailscale", forKey: "ShareTab")
+            UserDefaults.standard.set(shareTab == .account ? "account" : "tailscale", forKey: "ShareTab")
             #endif
             if shareTab != oldValue { notifyChange() }
         }
@@ -197,7 +202,7 @@ final class HubViewModel {
     private var aiCopyResetWork: DispatchWorkItem?
 
     enum ShareTab: Equatable {
-        case tailscale, direct
+        case tailscale, account
     }
 
     var directShareURL: String? {
@@ -229,6 +234,8 @@ final class HubViewModel {
         self.onPeersUpdated = onPeersUpdated
         self.readRecent = readRecent
         refreshLocal()
+        // 등록하기 전에는 원격 접속이 막혀 있으므로 등록 화면부터 보여 준다.
+        if loginUsername == nil { shareTab = .account }
     }
 
     deinit {
@@ -273,7 +280,8 @@ final class HubViewModel {
             shareTab: shareTab,
             aiCopiedTarget: aiCopiedTarget,
             updaterState: updater.state,
-            appVersion: updater.currentVersion
+            appVersion: updater.currentVersion,
+            loginUsername: loginUsername
         )
     }
 
@@ -300,6 +308,7 @@ final class HubViewModel {
             deviceName = Host.current().localizedName ?? "Mac"
             remoteURL = host.access?.url.absoluteString
             networkError = host.networkError
+            loginUsername = host.login.username
             displayError = host.displayError
             let perms = PlatformPermissions.status()
             screenRecording = perms["screen"] ?? false
@@ -447,6 +456,23 @@ final class HubViewModel {
         }
         copyResetWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: work)
+    }
+
+    func beginLoginEnrollment(username: String, password: String) async -> Result<RemoteLogin.Enrollment, RemoteLogin.EnrollError> {
+        await host.login.beginEnrollment(username: username, password: password, deviceName: deviceName)
+    }
+
+    func confirmLoginEnrollment(otp: String) -> Result<[String], RemoteLogin.EnrollError> {
+        let result = host.confirmLoginEnrollment(otp: otp)
+        refreshLocal()
+        return result
+    }
+
+    func cancelLoginEnrollment() { host.login.cancelEnrollment() }
+
+    func removeLoginAccount() throws {
+        try host.removeLoginAccount()
+        refreshLocal()
     }
 
     func setDirectEnabled(_ enabled: Bool) {

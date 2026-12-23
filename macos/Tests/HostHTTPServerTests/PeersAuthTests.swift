@@ -103,10 +103,11 @@ final class PeersAuthTests: XCTestCase {
             lan: [LANInterface(mac: "aa:bb:cc:dd:ee:ff", ip: "192.168.1.20", broadcast: "192.168.1.255", subnet: "192.168.1.0/24")]
         )
 
+        let login = try await SignedInLogin(peers: ["ip:100.64.0.99"])
         let directPort = try unusedPort()
         let directToken = "A3K9M7"
         let host = await MainActor.run { () -> HostController in
-            let controller = HostController()
+            let controller = HostController(login: login.remote)
             controller.access = TSAccess(
                 url: URL(string: "https://mac.ts.net:7443")!,
                 addresses: ["100.64.0.10"],
@@ -131,6 +132,7 @@ final class PeersAuthTests: XCTestCase {
             handler: { req in await host.handle(req) },
             createUpload: { _, _, _, _, _, _ in throw PlatformError("unused", status: 500) },
             downloadLookup: { _ in nil },
+            remoteGate: { path, token, ip in await host.authorizeRemote(path: path, token: token, clientIP: ip) },
             tailscaleProxyVerifier: { _, _, _ in
                 proxyGate.lock.withLock { proxyGate.trusted }
             }
@@ -153,11 +155,19 @@ final class PeersAuthTests: XCTestCase {
         XCTAssertEqual(localResp.status, 200)
         try assertPeerPayload(localResp.body)
 
-        // 2. Tailscale-authenticated remote request -> 200
-        let tsResp = try request(
+        // 2. Tailscale remote request: 로그인 전에는 401, 로그인하면 200
+        let signedOut = try request(
             "/api/peers",
             hostHeader: "mac.ts.net:7443",
             headers: ["X-Forwarded-For": "100.64.0.99"],
+            on: mainPort
+        )
+        XCTAssertEqual(signedOut.status, 401)
+        XCTAssertEqual(signedOut.json["code"] as? String, "login-required")
+        let tsResp = try request(
+            "/api/peers",
+            hostHeader: "mac.ts.net:7443",
+            headers: ["X-Forwarded-For": "100.64.0.99", RemoteLogin.headerName: login.token],
             on: mainPort
         )
         XCTAssertEqual(tsResp.status, 200)
@@ -217,6 +227,7 @@ final class PeersAuthTests: XCTestCase {
             hostHeader: "mac.ts.net:7443",
             headers: [
                 "X-Forwarded-For": "100.64.0.99",
+                RemoteLogin.headerName: login.token,
                 "Origin": "https://mac.ts.net:7443",
                 "Content-Type": "application/json",
             ],

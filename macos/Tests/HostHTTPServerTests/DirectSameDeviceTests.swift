@@ -152,7 +152,7 @@ final class DirectSameDeviceTests: XCTestCase {
             local: false, direct: false, directToken: nil,
             clientIP: "100.64.0.99", hostHeader: "mac.ts.net:7443"
         ))
-        XCTAssertEqual(tsRemoteOffer.status, 400)
+        XCTAssertEqual(tsRemoteOffer.status, 401, "로그인하지 않은 원격 기기는 화면 전송을 시작할 수 없다")
     }
 
     func testTCPDirectServerAllowsLocalForwarderWhileEnforcingAuthAndLocalSelf() async throws {
@@ -175,7 +175,8 @@ final class DirectSameDeviceTests: XCTestCase {
             port: 0,
             handler: { req in await host.handle(req) },
             createUpload: { _, _, _, _, _, _ in throw PlatformError("unused", status: 500) },
-            downloadLookup: { _ in nil }
+            downloadLookup: { _ in nil },
+            remoteGate: { path, token, ip in await host.authorizeRemote(path: path, token: token, clientIP: ip) }
         )
         server = srv
         runTask = Task { try await srv.run() }

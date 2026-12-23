@@ -87,7 +87,7 @@ def main() -> int:
     origin = f"http://127.0.0.1:{server.server_address[1]}"
 
     with tempfile.TemporaryDirectory(prefix="tailremote-login-smoke-", ignore_cleanup_errors=True) as td:
-        proc, ws = launch_chrome(find_chrome(), Path(td), extra_flags=["--lang=ko-KR"])
+        proc, ws = launch_chrome(find_chrome(), Path(td))
         cdp = CDPClient(ws)
         diagnostics = Diagnostics()
         cdp.on_event(diagnostics.handle_event)
@@ -110,6 +110,8 @@ def main() -> int:
 
             def open_page(width: int = 1280, height: int = 800) -> tuple[str, str]:
                 target, sid = open_cdp_target(cdp)
+                # --lang 옵션은 리눅스 Chrome에서 무시되므로 화면 언어를 직접 정한다.
+                cdp.call("Page.addScriptToEvaluateOnNewDocument", {"source": "Object.defineProperty(navigator, 'languages', {get: () => ['ko-KR']})"}, session_id=sid)
                 cdp.call("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": width < 600}, session_id=sid)
                 cdp.call("Page.navigate", {"url": origin + "/"}, session_id=sid)
                 return target, sid

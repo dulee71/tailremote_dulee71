@@ -12,11 +12,13 @@ final class HostController {
         return "desktop"
     }()
     let displays: PlatformDisplays
+    let login: RemoteLogin
     let transfer = PlatformTransfer()
     let dropProbe = DropTargetProbe()
     var nativeFileDrag = NativeFileDrag()
 
-    init(displays: PlatformDisplays? = nil) {
+    init(displays: PlatformDisplays? = nil, login: RemoteLogin = RemoteLogin()) {
+        self.login = login
         self.displays = displays ?? PlatformDisplays()
     }
     lazy var pasteAtAction: @MainActor (_ normX: Double, _ normY: Double, _ displayID: CGDirectDisplayID) async -> Bool = { [weak self] normX, normY, displayID in
@@ -46,6 +48,7 @@ final class HostController {
             if count > 0 { self?.cancelDisplayRestore() }
             self?.transfer.setWatching(count > 0)
         }
+        engine.onLoginSessionClosed = { [login] id in login.keepAlive(id) }
         transfer.onClipboardEvent = { [weak engine] frame in
             engine?.broadcastBinary(frame)
         }
@@ -224,6 +227,7 @@ final class HostController {
 
     func handle(_ req: HostRequest) async -> HostResponse {
         do {
+            if let loginResponse = try await handleLoginRoute(req) { return loginResponse }
             if let syncPayload = try handleSyncRoute(req) {
                 return try .json(syncPayload)
             }
@@ -256,6 +260,9 @@ final class HostController {
                 response = payload
             case ("POST", "/api/direct"):
                 let parsed = try parseDirectPost(req)
+                if parsed.enabled == true && !RemoteLogin.directNetworkAllowed {
+                    throw PlatformError(DirectNetwork.disabledMessage, status: 403)
+                }
                 _ = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<DirectNetworkConfig, Error>) in
                     updateDirect(enabled: parsed.enabled, port: parsed.port, rotateToken: parsed.rotateToken) { cont.resume(with: $0) }
                 }
@@ -289,6 +296,8 @@ final class HostController {
                 throw PlatformError("Unknown endpoint.", status: 404)
             }
             return try .json(response)
+        } catch is LoginRequired {
+            return loginRequiredResponse()
         } catch is ReverseControlActive {
             return .error("Another device is already controlling this host.", status: 409, code: "reverse-control")
         } catch let error as PlatformError {

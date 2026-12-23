@@ -278,7 +278,16 @@ jobs:
       - name: Run macOS HostHTTPServerTests
         env:
           TAILREMOTE_SKIP_WEBRTC: '1'
+          TAILREMOTE_TEST_SHOTS: ${{ runner.temp }}/login-shots
         run: swift test --package-path macos --disable-automatic-resolution --filter HostHTTPServerTests
+
+      - name: Upload sign-in screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-login-screenshots
+          path: ${{ runner.temp }}/login-shots
+          if-no-files-found: warn
 
       - name: Run macOS release contract tests
         run: python3 -m unittest -v tests/macos/test_release_contract.py

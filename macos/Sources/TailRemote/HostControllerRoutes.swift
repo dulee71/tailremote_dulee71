@@ -4,7 +4,7 @@ import ApplicationServices
 extension HostController {
     private static let supportedFrameRates = [30, 60, 90, 120]
 
-    private static func normalizeClientIP(_ raw: String?) -> String? {
+    static func normalizeClientIP(_ raw: String?) -> String? {
         guard let raw else { return nil }
         let normalized = DirectNetwork.normalizeMappedIPv4(raw).lowercased()
         return normalized.isEmpty ? nil : normalized
@@ -73,6 +73,9 @@ extension HostController {
             "direct": directStatusPayload(includeToken: req.local),
             "lan": localLANs.map(\.dictionary)
         ]
+        if req.local {
+            status["remoteLogin"] = ["configured": login.username != nil, "username": login.username ?? ""] as [String: Any]
+        }
         if !req.direct {
             let wakeable = wakeablePeersPayload(localLANs: localLANs)
             if !wakeable.isEmpty { status["wakeablePeers"] = wakeable }
@@ -205,6 +208,11 @@ extension HostController {
         guard !isSameDeviceRequest(req) else {
             throw PlatformError("This is your own Mac. Choose another desktop from the TailRemote menu.", status: 409)
         }
+        var loginID: UInt64?
+        if !req.direct {
+            loginID = login.validate(req.loginToken, peer: loginPeerKey(req.clientIP))
+            guard loginID != nil else { throw LoginRequired() }
+        }
         do {
             let parsed = try parseOffer(req)
             let hostIPs: [String]
@@ -234,8 +242,13 @@ extension HostController {
                 maxCaptureSize: parsed.maxCaptureSize, audio: parsed.audio,
                 hostIPs: hostIPs, viewer: viewer, direct: req.direct,
                 ownerClientIP: Self.normalizeClientIP(req.clientIP),
-                switchDirection: parsed.switchDirection, clientID: parsed.clientID, trace: parsed.trace
+                switchDirection: parsed.switchDirection, clientID: parsed.clientID, loginID: loginID, trace: parsed.trace
             )
+            // 연결을 준비하는 사이에 로그아웃했거나 계정이 바뀌었으면 끊는다.
+            if let loginID, !login.isAlive(loginID) {
+                media.close(sessionID: result.sessionID)
+                throw LoginRequired()
+            }
             return ["sessionID": result.sessionID, "sdp": result.sdp]
         } catch {
             media.lastSessionError = error.localizedDescription

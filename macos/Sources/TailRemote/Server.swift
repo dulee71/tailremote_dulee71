@@ -13,6 +13,7 @@ struct HostRequest: Sendable {
     let clientIP: String?
     let hostHeader: String?
     let query: [String: String]
+    let loginToken: String?
 
     init(
         method: String,
@@ -23,7 +24,8 @@ struct HostRequest: Sendable {
         directToken: String?,
         clientIP: String?,
         hostHeader: String?,
-        query: [String: String] = [:]
+        query: [String: String] = [:],
+        loginToken: String? = nil
     ) {
         self.method = method
         self.path = path
@@ -34,6 +36,7 @@ struct HostRequest: Sendable {
         self.clientIP = clientIP
         self.hostHeader = hostHeader
         self.query = query
+        self.loginToken = loginToken
     }
 }
 
@@ -83,6 +86,8 @@ struct HostResponse: Sendable {
 actor HostHTTPServer {
     typealias Handler = @Sendable (HostRequest) async throws -> HostResponse
     typealias UploadCreator = @Sendable (String, String, String?, String?, Bool, String?) async throws -> (url: URL, handle: FileHandle?, relativePath: String, releaseLease: (@Sendable () -> Void)?)
+    /// 로컬이 아닌 tailnet 요청을 받아도 되면 nil, 아니면 거절 응답
+    typealias RemoteGate = @Sendable (_ path: String, _ loginToken: String?, _ clientIP: String?) async -> HostResponse?
     typealias DownloadLookup = @Sendable (String) async -> (url: URL, name: String)?
     typealias TailscaleProxyVerifier = @Sendable (_ clientIP: String, _ clientPort: UInt16, _ serverPort: UInt16) -> Bool
 
@@ -100,6 +105,7 @@ actor HostHTTPServer {
     private let handler: Handler
     private let createUpload: UploadCreator
     private let downloadLookup: DownloadLookup
+    private let remoteGate: RemoteGate
     private let appleTouchIconProvider: (@Sendable () -> Data?)?
     private let tailscaleProxyVerifier: TailscaleProxyVerifier
     nonisolated let localKey: String
@@ -151,6 +157,7 @@ actor HostHTTPServer {
         handler: @escaping Handler,
         createUpload: @escaping UploadCreator,
         downloadLookup: @escaping DownloadLookup,
+        remoteGate: @escaping RemoteGate,
         appleTouchIconProvider: (@Sendable () -> Data?)? = nil,
         pacer: HTTPTransferPacer = .shared,
         tailscaleProxyVerifier: @escaping TailscaleProxyVerifier = {
@@ -165,6 +172,7 @@ actor HostHTTPServer {
         self.handler = handler
         self.createUpload = createUpload
         self.downloadLookup = downloadLookup
+        self.remoteGate = remoteGate
         self.appleTouchIconProvider = appleTouchIconProvider
         self.tailscaleProxyVerifier = tailscaleProxyVerifier
         self.localKey = localKey
@@ -340,7 +348,18 @@ actor HostHTTPServer {
 
         let clientIP = headers["x-forwarded-for"]?.split(separator: ",").last?
             .trimmingCharacters(in: .whitespaces)
-        return await response(to: request, local: local, direct: false, origin: origin, clientIP: clientIP, hostHeader: host)
+        if !local && request.path.hasPrefix("/api/") {
+            if request.method != "GET" && !originMatches(headers["origin"], expected: origin) {
+                return .error("Open this action from TailRemote.", status: 403)
+            }
+            if let refused = await remoteGate(request.path, headers[RemoteLogin.headerName.lowercased()], clientIP) {
+                return refused
+            }
+        }
+        // 원격에는 로그인하기 전에 기기 상태를 화면에 실어 보내지 않는다.
+        return await response(
+            to: request, local: local, direct: false, origin: origin, clientIP: clientIP, hostHeader: host, inlineStatus: local
+        )
     }
 
     func originMatches(_ actual: String?, expected: String) -> Bool {
@@ -507,7 +526,8 @@ actor HostHTTPServer {
                     directToken: token,
                     clientIP: clientIP,
                     hostHeader: hostHeader,
-                    query: request.query
+                    query: request.query,
+                    loginToken: request.headers[RemoteLogin.headerName.lowercased()]
                 )
                 return try await handler(input)
             } catch HTTPBodyError.payloadTooLarge {

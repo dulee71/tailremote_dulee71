@@ -61,7 +61,7 @@ final class HostHTTPServerTests: XCTestCase {
             }
         }, downloadLookup: { token in
             token == "known" ? (download, "文件 café.png") : nil
-        }, tailscaleProxyVerifier: { _, _, _ in true })
+        }, remoteGate: { _, _, _ in nil }, tailscaleProxyVerifier: { _, _, _ in true })
         let instance = server!
         task = Task { try await instance.run() }
         try await instance.waitUntilListening()
@@ -151,6 +151,7 @@ final class HostHTTPServerTests: XCTestCase {
                 }
             },
             downloadLookup: downloadLookup,
+            remoteGate: { _, _, _ in nil },
             appleTouchIconProvider: appleTouchIconProvider,
             pacer: pacer,
             localKey: server.localKey
@@ -386,7 +387,8 @@ final class HostHTTPServerTests: XCTestCase {
             webRoot: webRoot, port: 0,
             handler: { try .json(["path": $0.path, "local": $0.local, "clientIP": $0.clientIP ?? ""]) },
             createUpload: { _, _, _, _, _, _ in throw SocketFailure("unused") },
-            downloadLookup: { _ in nil }
+            downloadLookup: { _ in nil },
+            remoteGate: { _, _, _ in nil }
         )
         let strictTask = Task { try await strictServer.run() }
         defer { strictTask.cancel() }
@@ -422,6 +424,7 @@ final class HostHTTPServerTests: XCTestCase {
             handler: { try .json(["path": $0.path, "local": $0.local, "clientIP": $0.clientIP ?? ""]) },
             createUpload: { _, _, _, _, _, _ in throw SocketFailure("unused") },
             downloadLookup: { _ in nil },
+            remoteGate: { _, _, _ in nil },
             tailscaleProxyVerifier: { clientIP, clientPort, serverPort in
                 lock.lock(); observed = (clientIP, clientPort, serverPort); lock.unlock()
                 return true

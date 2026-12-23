@@ -16,7 +16,7 @@ final class HubViewController: NSViewController {
     // Titlebar controls
     let titlebarTabsContainer = ThemedView(style: .fill(.labelColor, alpha: 0.06))
     var tailscaleTabBtn: ShareTabButton!
-    var directTabBtn: ShareTabButton!
+    var accountTabBtn: ShareTabButton!
     let statusPill = ThemedView(pill: true)
     private let statusDot = HubTheme.makeDot(size: 7, color: .systemGreen)
     let statusLabel = HubTheme.makeLabel("", size: 12, weight: .semibold)
@@ -31,7 +31,8 @@ final class HubViewController: NSViewController {
     var permissionsBanner: PermissionsBanner!
     let shareCard = HubTheme.makeCard(cornerRadius: 14, hasShadow: true)
     let tailscaleCard = TailscaleShareCard()
-    let directCard = DirectShareCard()
+    let loginCard = LoginAccountCard()
+    private(set) var loginSetup: LoginSetupController?
 
     // Devices section
     private let devicesTitleLabel = HubTheme.makeLabel("", size: 12, weight: .semibold, color: .secondaryLabelColor)
@@ -100,10 +101,10 @@ final class HubViewController: NSViewController {
         rootView.addSubview(titlebarContainer)
 
         tailscaleTabBtn = ShareTabButton(title: "Tailscale") { [weak self] in self?.model.shareTab = .tailscale }
-        directTabBtn = ShareTabButton(title: "LAN / VPN") { [weak self] in self?.model.shareTab = .direct }
+        accountTabBtn = ShareTabButton(title: AppLanguage.t("login.tab")) { [weak self] in self?.model.shareTab = .account }
         titlebarTabsContainer.layer?.cornerRadius = 8
         titlebarTabsContainer.layer?.cornerCurve = .continuous
-        let tabsStack = HubTheme.makeStack([tailscaleTabBtn.control, directTabBtn.control], orientation: .horizontal, alignment: .centerY, spacing: 2)
+        let tabsStack = HubTheme.makeStack([tailscaleTabBtn.control, accountTabBtn.control], orientation: .horizontal, alignment: .centerY, spacing: 2)
         titlebarTabsContainer.addSubview(tabsStack)
         tabsStack.pinEdges(to: titlebarTabsContainer, inset: 2)
 
@@ -151,7 +152,7 @@ final class HubViewController: NSViewController {
 
         // Share section
         permissionsBanner = PermissionsBanner { [weak self] kind in self?.model.requestPermission(kind) }
-        let shareCardContent = HubTheme.makeStack([tailscaleCard.view, directCard.view], orientation: .vertical, alignment: .width, spacing: 0)
+        let shareCardContent = HubTheme.makeStack([tailscaleCard.view, loginCard.view], orientation: .vertical, alignment: .width, spacing: 0)
         shareCard.addSubview(shareCardContent)
         shareCardContent.pinEdges(to: shareCard, inset: 16)
 
@@ -238,15 +239,8 @@ final class HubViewController: NSViewController {
         tailscaleCard.onCopyLink = { [weak self] in self?.model.copyURL() }
         tailscaleCard.onCopyErrorForAI = { [weak self] in self?.model.copyTroubleshootingForAI(.tailscale) }
 
-        directCard.onToggleEnabled = { [weak self] in self?.model.setDirectEnabled($0) }
-        directCard.onSelectAddress = { [weak self] in self?.model.selectedDirectAddress = $0 }
-        directCard.onCopyLink = { [weak self] in self?.model.copyDirectURL() }
-        directCard.onRotateToken = { [weak self] in self?.model.rotateDirectToken() }
-        directCard.onCopyErrorForAI = { [weak self] in self?.model.copyTroubleshootingForAI(.direct) }
-        directCard.onSetPort = { [weak self] port, done in
-            guard let self else { done(nil); return }
-            self.model.setDirectPort(port, completion: done)
-        }
+        loginCard.onSetUp = { [weak self] in self?.openLoginSetup() }
+        loginCard.onRemove = { [weak self] in self?.confirmLoginRemoval() }
 
         model.onChange = { [weak self] state in self?.render(state) }
 
@@ -265,6 +259,31 @@ final class HubViewController: NSViewController {
         observers = [langObs, updObs]
     }
 
+    private func openLoginSetup() {
+        guard loginSetup == nil, let window = view.window else { return }
+        let setup = LoginSetupController(model: model) { [weak self] in self?.loginSetup = nil }
+        loginSetup = setup
+        window.beginSheet(setup.window)
+    }
+
+    private func confirmLoginRemoval() {
+        guard let window = view.window, window.attachedSheet == nil else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = AppLanguage.t("login.removeConfirm")
+        alert.addButton(withTitle: AppLanguage.t("login.cancel"))
+        alert.addButton(withTitle: AppLanguage.t("login.remove")).hasDestructiveAction = true
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .alertSecondButtonReturn else { return }
+            do { try self.model.removeLoginAccount() } catch {
+                NonModalAlert.presentError(
+                    tag: "login-remove-error", title: AppLanguage.t("login.errFailed"), summary: error.localizedDescription,
+                    context: "Remote access account", rawError: error.localizedDescription, status: ""
+                )
+            }
+        }
+    }
+
     func render(_ state: HubState, force: Bool = false) {
         guard force || state != renderedState else { return }
         renderedState = state
@@ -276,7 +295,7 @@ final class HubViewController: NSViewController {
         let tsActive = state.remoteURL != nil && state.networkError == nil
         let dnActive = state.directEnabled && state.directError == nil
         tailscaleTabBtn.update(selected: state.shareTab == .tailscale, active: tsActive)
-        directTabBtn.update(selected: state.shareTab == .direct, active: dnActive)
+        accountTabBtn.update(selected: state.shareTab == .account, active: state.loginUsername != nil, title: lang.t("login.tab"))
         titlebarTabsContainer.isHidden = !permissionsReady
 
         let online = tsActive || dnActive
@@ -298,17 +317,15 @@ final class HubViewController: NSViewController {
         permissionsBanner.view.isHidden = permissionsReady
         shareCard.isHidden = !permissionsReady
         if !permissionsReady {
-            directCard.closePortPopover()
             permissionsBanner.update(state: state, lang: lang)
         } else {
             let showTailscale = state.shareTab == .tailscale
             tailscaleCard.view.isHidden = !showTailscale
-            directCard.view.isHidden = showTailscale
+            loginCard.view.isHidden = showTailscale
             if showTailscale {
-                directCard.closePortPopover()
                 tailscaleCard.update(state: state, lang: lang)
             } else {
-                directCard.update(state: state, lang: lang)
+                loginCard.update(state: state, lang: lang)
             }
         }
 
@@ -462,9 +479,15 @@ final class HubViewController: NSViewController {
             btn.addSubview(stack)
             stack.pinEdges(to: btn, horizontal: 6, vertical: 2)
             btn.hoverLabel = versionLabel
-            btn.toolTip = lang.t("menu.checkUpdates")
-            btn.customAccessibilityLabel = "v\(state.appVersion), \(lang.t("menu.checkUpdates"))"
-            btn.onClick = { updater.checkForUpdates(manual: true) }
+            if updater.officialUpdates {
+                btn.toolTip = lang.t("menu.checkUpdates")
+                btn.customAccessibilityLabel = "v\(state.appVersion), \(lang.t("menu.checkUpdates"))"
+                btn.onClick = { updater.checkForUpdates(manual: true) }
+            } else {
+                btn.isEnabled = false
+                btn.tracksHover = false
+                btn.customAccessibilityLabel = "v\(state.appVersion)"
+            }
             next = btn
         }
 

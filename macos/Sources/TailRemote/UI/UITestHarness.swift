@@ -78,13 +78,6 @@ enum UITestHarness {
         ]
     }
 
-    private static func makeIfaces() -> [DirectNetworkInterface] {
-        [
-            DirectNetworkInterface(name: "en0", address: "192.168.1.10", label: "Wi-Fi · 192.168.1.10"),
-            DirectNetworkInterface(name: "en1", address: "10.0.0.5", label: "Ethernet · 10.0.0.5")
-        ]
-    }
-
     static func run(delegate: AppDelegate, args: [String]) {
         let savedLang = AppLanguage.shared.overrideCode
 
@@ -115,7 +108,6 @@ enum UITestHarness {
         }
         let model = ctrl.model
         let peers = makePeers()
-        let ifaces = makeIfaces()
 
         check(win.isVisible, "smoke-visible")
         checkInvariants(win, "smoke-initial")
@@ -155,47 +147,16 @@ enum UITestHarness {
             model.accessibility = true
             model.remoteURL = "https://smoke-mac.ts.net:7443"
             model.networkError = nil
-            model.directEnabled = true
-            model.directToken = "0123456789abcdef0123456789abcdef"
-            model.directInterfaces = ifaces
-            model.selectedDirectAddress = ifaces[0].address
             model.peers = peers
         }
         win.layoutIfNeeded()
         check(vc.permissionsBanner.view.isHidden && !vc.shareCard.isHidden, "smoke-share")
         check(!vc.peersCard.isHidden && vc.emptyCard.isHidden, "smoke-peers")
 
-        check(vc.directTabBtn.control.accessibilityPerformPress(), "smoke-tab-direct")
+        check(vc.accountTabBtn.control.accessibilityPerformPress(), "smoke-tab-account")
         win.layoutIfNeeded()
-        check(model.shareTab == .direct && !vc.directCard.view.isHidden, "smoke-tab-direct-state")
-
-        check(vc.directCard.portPill.accessibilityPerformPress(), "smoke-popover-open")
-        pump(0.02)
-        if let cmdQ = NSEvent.keyEvent(
-            with: .keyDown,
-            location: .zero,
-            modifierFlags: .command,
-            timestamp: 0,
-            windowNumber: 0,
-            context: nil,
-            characters: "q",
-            charactersIgnoringModifiers: "q",
-            isARepeat: false,
-            keyCode: 12
-        ) {
-            check(!(NSApp.keyWindow?.performKeyEquivalent(with: cmdQ) ?? false), "smoke-popover-cmdq-fallthrough")
-        }
-        check(vc.directCard.portPill.accessibilityPerformPress(), "smoke-popover-close")
-
-        model.performBatch {
-            model.directEnabled = false
-            model.directError = "Port in use"
-        }
-        win.layoutIfNeeded()
-        check(!vc.directCard.portPill.isHidden, "smoke-disabled-port-visible")
-        check(vc.directCard.portPill.accessibilityPerformPress(), "smoke-disabled-popover-open")
-        pump(0.02)
-        check(vc.directCard.portPill.accessibilityPerformPress(), "smoke-disabled-popover-close")
+        check(model.shareTab == .account && !vc.loginCard.view.isHidden, "smoke-tab-account-state")
+        runLoginSetupSmoke(vc: vc, win: win)
 
         check(vc.tailscaleTabBtn.control.accessibilityPerformPress(), "smoke-tab-ts")
         win.layoutIfNeeded()
@@ -240,6 +201,17 @@ enum UITestHarness {
         checkInvariants(win, "smoke-reopen-bounds")
 
         log("[ui-smoke] PASS")
+    }
+
+    private static func runLoginSetupSmoke(vc: HubViewController, win: HubWindow) {
+        check(vc.loginCard.setUpButton.accessibilityPerformPress(), "smoke-login-open")
+        guard let setup = vc.loginSetup else { fail("smoke-login-setup") }
+        setup.submit()
+        pumpUntil { !setup.errorLabel.isHidden }
+        check(setup.step == .account && !setup.errorLabel.isHidden, "smoke-login-empty")
+        setup.cancel()
+        pumpUntil { win.attachedSheet == nil }
+        check(vc.loginSetup == nil && win.attachedSheet == nil, "smoke-login-close")
     }
 
     private static func runServiceSettingsSmoke(model: HubViewModel, vc: HubViewController, win: HubWindow) {
@@ -338,18 +310,15 @@ enum UITestHarness {
         }
         let model = ctrl.model
         let peers = makePeers()
-        let ifaces = makeIfaces()
         let langs = ["en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt"]
         var state = seed
         var isOpen = win.isVisible
-        var popoverOpen = false
 
         for step in 0..<steps {
             let op = Int(nextRand(&state) % 11)
             switch op {
             case 0:
                 if isOpen {
-                    if popoverOpen { vc.directCard.togglePortPopover(); popoverOpen = false }
                     win.close()
                     isOpen = false
                 } else {
@@ -362,28 +331,19 @@ enum UITestHarness {
             case 2:
                 let ready = (nextRand(&state) % 3) != 0
                 model.performBatch { model.screenRecording = ready; model.accessibility = ready }
-                if !ready { popoverOpen = false }
             case 3:
                 if isOpen && model.screenRecording && model.accessibility {
                     let toTailscale = (nextRand(&state) & 1) == 0
-                    let btn = toTailscale ? vc.tailscaleTabBtn.control : vc.directTabBtn.control
+                    let btn = toTailscale ? vc.tailscaleTabBtn.control : vc.accountTabBtn.control
                     _ = btn.accessibilityPerformPress()
-                    if toTailscale { popoverOpen = false }
                 }
             case 4:
-                let on = (nextRand(&state) & 1) == 1
-                let noIf = (nextRand(&state) % 3) == 0
-                let hasErr = (nextRand(&state) % 4) == 0
-                model.performBatch {
-                    model.directEnabled = on
-                    model.directToken = on ? "fedcba9876543210fedcba9876543210" : ""
-                    model.directInterfaces = noIf ? [] : ifaces
-                    model.directError = hasErr ? "Port in use" : nil
-                }
+                model.loginUsername = (nextRand(&state) & 1) == 1 ? "fuzz" : nil
             case 5:
-                if isOpen && model.screenRecording && model.accessibility && model.shareTab == .direct {
-                    vc.directCard.togglePortPopover()
-                    popoverOpen.toggle()
+                if isOpen && model.screenRecording && model.accessibility && model.shareTab == .account,
+                   vc.loginSetup == nil {
+                    _ = vc.loginCard.setUpButton.accessibilityPerformPress()
+                    vc.loginSetup?.cancel()
                 }
             case 6:
                 let count = Int(nextRand(&state) % UInt64(peers.count + 1))
@@ -417,7 +377,6 @@ enum UITestHarness {
             if step & 15 == 0 { pump(0.002) }
         }
 
-        if popoverOpen { vc.directCard.togglePortPopover() }
         if !isOpen { delegate.showMainWindow(refreshPeers: false) }
         win.layoutIfNeeded()
         checkInvariants(win, "fuzz-final")

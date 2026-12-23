@@ -25,7 +25,8 @@ final class DirectShortTokenTests: XCTestCase {
             createUpload: { _, _, _, _, _, _ in
                 throw PlatformError("unused", status: 500)
             },
-            downloadLookup: { _ in nil }
+            downloadLookup: { _ in nil },
+            remoteGate: { _, _, _ in nil }
         )
         runTask = Task { try await server.run() }
         try await server.waitUntilListening()
