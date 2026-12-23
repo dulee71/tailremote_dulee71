@@ -4,6 +4,12 @@ import Foundation
 import XCTest
 @testable import TailRemote
 
+#if arch(arm64)
+private let currentMacPlatformKey = "macos"
+#else
+private let currentMacPlatformKey = "macos-x86_64"
+#endif
+
 extension AppUpdater {
     @discardableResult
     func checkForUpdates(manual: Bool, showAlerts: Bool = true) async -> String? {
@@ -231,7 +237,7 @@ final class UpdaterMenuTests: XCTestCase {
             "version": version,
             "notes": "Test release notes",
             "platforms": [
-                "macos": [
+                currentMacPlatformKey: [
                     "version": version,
                     "url": "https://updates.tailremote.com/downloads/TailRemote-\(version).zip",
                     "sha256": String(repeating: "a", count: 64),
@@ -490,7 +496,7 @@ final class UpdaterMenuTests: XCTestCase {
             "version": "2.4.0",
             "notes": "Test release notes",
             "platforms": [
-                "macos": [
+                currentMacPlatformKey: [
                     "version": "2.4.0",
                     "url": zipURL,
                     "sha256": zipSha,
@@ -505,6 +511,20 @@ final class UpdaterMenuTests: XCTestCase {
         let macOS13 = OperatingSystemVersion(majorVersion: 13, minorVersion: 6, patchVersion: 9)
         let macOS14 = OperatingSystemVersion(majorVersion: 14, minorVersion: 0, patchVersion: 0)
         let macOS15 = OperatingSystemVersion(majorVersion: 15, minorVersion: 2, patchVersion: 0)
+
+        #if !arch(arm64)
+        // Intel never selects arm64 archives, nor the arm64-only legacy "macos" entry.
+        XCTAssertFalse(AppUpdater.supportsArm64XzOTA(osVersion: macOS15))
+        let intelRelease = try XCTUnwrap(updater.release(from: arm64Manifest, installed: installed, osVersion: macOS15))
+        XCTAssertEqual(intelRelease.urls.map(\.absoluteString), [zipURL])
+        let legacyKeyPayload: [String: Any] = [
+            "version": "2.4.0",
+            "platforms": ["macos": ["version": "2.4.0", "url": zipURL, "sha256": zipSha]],
+        ]
+        let legacyKeyManifest = try UpdateManifest(data: JSONSerialization.data(withJSONObject: legacyKeyPayload))
+        XCTAssertNil(updater.release(from: legacyKeyManifest, installed: installed, osVersion: macOS15))
+        throw XCTSkip("arm64 archive selection only applies to Apple Silicon")
+        #endif
 
         XCTAssertFalse(AppUpdater.supportsArm64XzOTA(osVersion: macOS13))
         XCTAssertTrue(AppUpdater.supportsArm64XzOTA(osVersion: macOS14))
@@ -522,7 +542,7 @@ final class UpdaterMenuTests: XCTestCase {
             "version": "2.4.0",
             "notes": "Test release notes",
             "platforms": [
-                "macos": [
+                currentMacPlatformKey: [
                     "version": "2.4.0",
                     "url": zipURL,
                     "sha256": zipSha,
