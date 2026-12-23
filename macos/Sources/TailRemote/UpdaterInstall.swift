@@ -220,6 +220,11 @@ extension AppUpdater {
                 NSLocalizedDescriptionKey: "Update archive did not contain a valid TailRemote.app bundle."
             ])
         }
+        guard supportsCurrentArchitecture(appURL: newApp) else {
+            throw NSError(domain: "TailRemoteUpdater", code: 6, userInfo: [
+                NSLocalizedDescriptionKey: "Update archive was built for a different Mac processor architecture."
+            ])
+        }
         guard SemVer.isNewer(stagedBundle.version, than: installedApp.version) else {
             throw NSError(domain: "TailRemoteUpdater", code: 6, userInfo: [
                 NSLocalizedDescriptionKey: "Update archive version \(stagedBundle.version) is not newer than installed version \(installedApp.version)."
@@ -247,6 +252,16 @@ extension AppUpdater {
             }
         }
         return newApp
+    }
+
+    /// Rejects a Mach-O bundle that has no slice for the architecture this process runs as.
+    nonisolated static func supportsCurrentArchitecture(appURL: URL) -> Bool {
+        guard let archs = Bundle(url: appURL)?.executableArchitectures, !archs.isEmpty else { return true }
+        #if arch(arm64)
+        return archs.contains { $0.intValue == NSBundleExecutableArchitectureARM64 }
+        #else
+        return archs.contains { $0.intValue == NSBundleExecutableArchitectureX86_64 }
+        #endif
     }
 
     private nonisolated static func codeSigningTeamID(for appURL: URL) -> String? {

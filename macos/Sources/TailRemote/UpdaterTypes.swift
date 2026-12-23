@@ -98,7 +98,8 @@ struct UpdateManifest: Sendable {
         #if arch(arm64)
         return platforms["macos-arm64"] ?? platforms["macos"]
         #else
-        return platforms["macos-x86_64"] ?? platforms["macos"]
+        // The legacy "macos" entry has only ever pointed at arm64 builds, which cannot launch on Intel.
+        return platforms["macos-x86_64"]
         #endif
     }
 }

@@ -267,7 +267,11 @@ final class AppUpdater {
     }
 
     static func supportsArm64XzOTA(osVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> Bool {
-        osVersion.majorVersion >= 14
+        #if arch(arm64)
+        return osVersion.majorVersion >= 14
+        #else
+        return false
+        #endif
     }
 
     @inline(never)
