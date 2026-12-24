@@ -256,12 +256,16 @@ jobs:
           dpkg-deb --contents "$DEB"
 
   macos-tests:
-    name: macOS HostHTTPServerTests
+    name: macOS HostHTTPServerTests (${{ matrix.runner }})
     needs: changes
     if: >-
       needs.changes.outputs.macos == 'true' &&
       (github.repository != 'LewisOrton/tailremote-dev' || github.event_name == 'workflow_dispatch')
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -285,7 +289,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: macos-login-screenshots
+          name: macos-login-screenshots-${{ matrix.runner }}
           path: ${{ runner.temp }}/login-shots
           if-no-files-found: warn
 
