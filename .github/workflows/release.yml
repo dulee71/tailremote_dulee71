@@ -295,9 +295,9 @@ jobs:
       - name: Windows size ledger
         shell: pwsh
         run: |
-          $setup = "dist/TailRemote-${{ needs.meta.outputs.version }}-windows-x64-setup.exe"
+          $setup = "dist/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-windows-x64-setup.exe"
           $setupBytes = (Get-Item -LiteralPath $setup).Length
-          $zip = "dist/TailRemote-${{ needs.meta.outputs.version }}-windows-x64.zip"
+          $zip = "dist/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-windows-x64.zip"
           $zipBytes = (Get-Item -LiteralPath $zip).Length
           @(
             "### Windows Size Ledger"
@@ -324,8 +324,8 @@ jobs:
         with:
           name: windows-x64-unsigned
           path: |
-            dist/TailRemote-${{ needs.meta.outputs.version }}-windows-x64.zip
-            dist/TailRemote-${{ needs.meta.outputs.version }}-windows-x64-setup.exe
+            dist/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-windows-x64.zip
+            dist/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-windows-x64-setup.exe
           if-no-files-found: error
 
       - name: Submit Windows artifacts to SignPath.io
@@ -345,7 +345,7 @@ jobs:
         if: needs.meta.outputs.windows_signing == 'signpath'
         shell: pwsh
         run: |
-          $setup = 'dist-signed/TailRemote-${{ needs.meta.outputs.version }}-windows-x64-setup.exe'
+          $setup = 'dist-signed/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-windows-x64-setup.exe'
           $setupBytes = (Get-Item -LiteralPath $setup).Length
           "Signed Windows setup.exe: $setupBytes bytes." >> $env:GITHUB_STEP_SUMMARY
 
@@ -355,8 +355,8 @@ jobs:
         with:
           name: windows-x64
           path: |
-            dist-signed/TailRemote-${{ needs.meta.outputs.version }}-windows-x64.zip
-            dist-signed/TailRemote-${{ needs.meta.outputs.version }}-windows-x64-setup.exe
+            dist-signed/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-windows-x64.zip
+            dist-signed/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-windows-x64-setup.exe
           if-no-files-found: error
 
   build-linux-arch:
@@ -522,8 +522,8 @@ jobs:
           [[ -f "release-artifacts/TailRemote-${V}-arm64.dmg" ]] && cp "release-artifacts/TailRemote-${V}-arm64.dmg" "latest-aliases/TailRemote-arm64.dmg"
           [[ -f "release-artifacts/TailRemote-${V}-arm64.zip" ]] && cp "release-artifacts/TailRemote-${V}-arm64.zip" "latest-aliases/TailRemote-arm64.zip"
           [[ -f "release-artifacts/TailRemote-${V}-arm64.tar.xz" ]] && cp "release-artifacts/TailRemote-${V}-arm64.tar.xz" "latest-aliases/TailRemote-arm64.tar.xz"
-          [[ -f "release-artifacts/TailRemote-${V}-windows-x64-setup.exe" ]] && cp "release-artifacts/TailRemote-${V}-windows-x64-setup.exe" "latest-aliases/TailRemote-windows-x64-setup.exe"
-          [[ -f "release-artifacts/TailRemote-${V}-windows-x64.zip" ]] && cp "release-artifacts/TailRemote-${V}-windows-x64.zip" "latest-aliases/TailRemote-windows-x64.zip"
+          [[ -f "release-artifacts/TailRemote_Dulee71-${V}-windows-x64-setup.exe" ]] && cp "release-artifacts/TailRemote_Dulee71-${V}-windows-x64-setup.exe" "latest-aliases/TailRemote_Dulee71-windows-x64-setup.exe"
+          [[ -f "release-artifacts/TailRemote_Dulee71-${V}-windows-x64.zip" ]] && cp "release-artifacts/TailRemote_Dulee71-${V}-windows-x64.zip" "latest-aliases/TailRemote_Dulee71-windows-x64.zip"
           shopt -s nullglob
           for pkg in release-artifacts/tailremote-*.pkg.tar.zst; do
             cp "$pkg" "latest-aliases/tailremote-x86_64.pkg.tar.zst"
@@ -549,7 +549,7 @@ jobs:
             DRAFT="true"
           fi
           if [[ "$DRAFT" != "true" ]]; then
-            if [[ ! -f "release-artifacts/TailRemote-${V}-windows-x64.zip" || ! -f "release-artifacts/TailRemote-${V}-windows-x64-setup.exe" ]]; then
+            if [[ ! -f "release-artifacts/TailRemote_Dulee71-${V}-windows-x64.zip" || ! -f "release-artifacts/TailRemote_Dulee71-${V}-windows-x64-setup.exe" ]]; then
               echo "::error::Refusing to publish non-draft release without signed Windows artifacts."
               exit 1
             fi

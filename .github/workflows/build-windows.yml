@@ -146,6 +146,6 @@ jobs:
         with:
           name: windows-x64-unsigned-packages
           path: |
-            dist/TailRemote-${{ steps.meta.outputs.version }}-windows-x64.zip
-            dist/TailRemote-${{ steps.meta.outputs.version }}-windows-x64-setup.exe
+            dist/TailRemote_Dulee71-${{ steps.meta.outputs.version }}-windows-x64.zip
+            dist/TailRemote_Dulee71-${{ steps.meta.outputs.version }}-windows-x64-setup.exe
           if-no-files-found: error

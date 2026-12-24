@@ -182,11 +182,16 @@ static void updateSystemPath(const std::wstring &dir, bool add) {
     RegCloseKey(key);
 }
 
+// 설치 폴더와 실행 파일 이름은 공식판과 같다. 공식판 위에 설치하면 공식판이 남지 않는다.
+constexpr wchar_t kShortcutName[] = L"TailRemote_Dulee71.lnk";
+constexpr wchar_t kOfficialShortcutName[] = L"TailRemote.lnk";
+
 static void createShortcutAt(const KNOWNFOLDERID &folderId, const std::wstring &targetExe) {
     PWSTR folder = nullptr;
     if (FAILED(SHGetKnownFolderPath(folderId, 0, nullptr, &folder)) || !folder)
         return;
-    auto linkPath = fs::join(folder, L"TailRemote.lnk");
+    auto linkPath = fs::join(folder, kShortcutName);
+    const auto officialLink = fs::join(folder, kOfficialShortcutName);
     CoTaskMemFree(folder);
 
     ComPtr<IShellLinkW> link;
@@ -194,18 +199,19 @@ static void createShortcutAt(const KNOWNFOLDERID &folderId, const std::wstring &
         return;
     link->SetPath(targetExe.c_str());
     link->SetWorkingDirectory(fs::parentPath(targetExe).c_str());
-    link->SetDescription(L"TailRemote Remote Desktop");
+    link->SetDescription(L"TailRemote_Dulee71 Remote Desktop");
     link->SetIconLocation(targetExe.c_str(), 0);
     ComPtr<IPersistFile> pf;
     if (SUCCEEDED(link.As(&pf))) {
-        pf->Save(linkPath.c_str(), TRUE);
+        if (SUCCEEDED(pf->Save(linkPath.c_str(), TRUE))) fs::removePath(officialLink);
     }
 }
 
 static void removeShortcutAt(const KNOWNFOLDERID &folderId) {
     PWSTR folder = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(folderId, 0, nullptr, &folder)) && folder) {
-        fs::removePath(fs::join(folder, L"TailRemote.lnk"));
+        fs::removePath(fs::join(folder, kShortcutName));
+        fs::removePath(fs::join(folder, kOfficialShortcutName));
         CoTaskMemFree(folder);
     }
 }
@@ -442,7 +448,7 @@ bool performInstall(const std::wstring &targetDirStr, bool installService, bool 
         }
         if (!copied) {
             copyFailErr = lastCopyErr;
-            errOut = L"Could not copy all files. Close TailRemote and try again.";
+            errOut = L"Could not copy all files. Close TailRemote_Dulee71 and try again.";
             copyOk = false;
             return false;
         }
@@ -528,7 +534,7 @@ bool performInstall(const std::wstring &targetDirStr, bool installService, bool 
     constexpr auto kUninstKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TailRemote";
     setRegSz(HKEY_LOCAL_MACHINE, kAppKey, L"InstallLocation", targetDir);
     setRegSz(HKEY_LOCAL_MACHINE, kAppKey, L"Version", gVersion);
-    setRegSz(HKEY_LOCAL_MACHINE, kUninstKey, L"DisplayName", L"TailRemote");
+    setRegSz(HKEY_LOCAL_MACHINE, kUninstKey, L"DisplayName", L"TailRemote_Dulee71");
     setRegSz(HKEY_LOCAL_MACHINE, kUninstKey, L"DisplayVersion", gVersion);
     setRegSz(HKEY_LOCAL_MACHINE, kUninstKey, L"Publisher", L"TailRemote");
     setRegSz(HKEY_LOCAL_MACHINE, kUninstKey, L"DisplayIcon", hostExe);

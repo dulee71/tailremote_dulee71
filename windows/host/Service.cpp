@@ -19,8 +19,8 @@
 namespace tv {
 namespace {
 constexpr wchar_t kServiceName[] = L"TailRemote";
-constexpr wchar_t kServiceDisplay[] = L"TailRemote Remote Unlock Service";
-constexpr wchar_t kServiceDesc[] = L"Allows TailRemote to stream and unlock the Windows lock screen and UAC prompts.";
+constexpr wchar_t kServiceDisplay[] = L"TailRemote_Dulee71 Remote Unlock Service";
+constexpr wchar_t kServiceDesc[] = L"Allows TailRemote_Dulee71 to stream and unlock the Windows lock screen and UAC prompts.";
 constexpr wchar_t kServiceDeps[] = L"Tcpip\0";
 static_assert(sizeof(kServiceDeps) == 7 * sizeof(wchar_t));
 constexpr wchar_t kStopEventName[] = L"Global\\TailRemote.ServiceStop";

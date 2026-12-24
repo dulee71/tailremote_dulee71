@@ -767,6 +767,12 @@ try {
     if ($rootAid -ne 'TailRemotePanel') {
         throw "Expected UIA root AutomationId 'TailRemotePanel', got '$rootAid'"
     }
+    # 창 제목과 작업 관리자에 보이는 이름
+    $proc.Refresh()
+    $shownNames = @($proc.MainWindowTitle, (Get-Item -LiteralPath $ExePath).VersionInfo.FileDescription)
+    foreach ($shown in $shownNames) {
+        if ($shown -ne 'TailRemote_Dulee71') { throw "Expected app name 'TailRemote_Dulee71', got '$shown'" }
+    }
 
     $snap = Wait-Until -Label 'UIA controls ready' -TimeoutMs 5000 -Condition {
         $s = $uia.Snapshot($hwnd)
