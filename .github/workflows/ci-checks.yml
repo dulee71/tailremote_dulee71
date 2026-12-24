@@ -320,12 +320,23 @@ jobs:
       - name: Build minimal Mbed TLS 3.6.x
         run: ./tailrtc/scripts/build_mbedtls_min.sh
 
-      - name: Build TailRemote.app
+      - name: Build TailRemote_Dulee71.app
         if: matrix.part == 'release'
         run: |
           ./macos/build.sh
-          lipo -archs macos/.build/TailRemote.app/Contents/MacOS/TailRemote | grep -x x86_64
-          test -f macos/.build/TailRemote.app/Contents/Resources/Web/login-strings.js
+          lipo -archs macos/.build/TailRemote_Dulee71.app/Contents/MacOS/TailRemote | grep -x x86_64
+          test -f macos/.build/TailRemote_Dulee71.app/Contents/Resources/Web/login-strings.js
+          plutil -extract CFBundleDisplayName raw macos/.build/TailRemote_Dulee71.app/Contents/Info.plist | grep -x TailRemote_Dulee71
+          plutil -extract CFBundleShortVersionString raw macos/.build/TailRemote_Dulee71.app/Contents/Info.plist | grep -x 2.4.0
+
+      - name: Install to ~/Applications
+        if: matrix.part == 'release'
+        run: |
+          mkdir -p "$HOME/Applications/TailRemote.app"
+          ./macos/install.sh 2>&1 | tee "$RUNNER_TEMP/install.log"
+          grep -q '옛 앱이 남아 있습니다' "$RUNNER_TEMP/install.log"
+          test -d "$HOME/Applications/TailRemote.app"
+          "$HOME/Applications/TailRemote_Dulee71.app/Contents/MacOS/TailRemote" --help | head -5
 
       - name: Run native UI smoke & fuzz tests
         if: matrix.part == 'ui-test'

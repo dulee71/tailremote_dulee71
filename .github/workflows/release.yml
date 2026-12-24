@@ -185,7 +185,7 @@ jobs:
         run: |
           ./tailrtc/scripts/build_mbedtls_min.sh
           TAILREMOTE_UI_TEST=1 ./macos/build.sh --release
-          python3 tests/macos/ui_smoke_fuzz.py --app macos/.build/TailRemote.app
+          python3 tests/macos/ui_smoke_fuzz.py --app macos/.build/TailRemote_Dulee71.app
 
       - name: Build and package macOS app
         env:
@@ -194,7 +194,7 @@ jobs:
 
       - name: macOS Release smoke gate
         run: |
-          BIN="macos/.build/TailRemote.app/Contents/MacOS/TailRemote"
+          BIN="macos/.build/TailRemote_Dulee71.app/Contents/MacOS/TailRemote"
           LOG="${RUNNER_TEMP:-/tmp}/tailremote-smoke.log"
           OBJC_META=$(otool -ov "$BIN")
           for sym in HubWindow MainWindowController; do
@@ -221,8 +221,8 @@ jobs:
 
       - name: macOS size ledger
         run: |
-          DMG="macos/dist/TailRemote-${{ needs.meta.outputs.version }}-arm64.dmg"
-          APP="macos/.build/TailRemote.app"
+          DMG="macos/dist/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-arm64.dmg"
+          APP="macos/.build/TailRemote_Dulee71.app"
           BIN_BYTES=$(stat -f%z "$APP/Contents/MacOS/TailRemote")
           WEB_BYTES=$(find "$APP/Contents/Resources/Web" -type f -exec stat -f%z {} + | awk '{s+=$1} END {print s+0}')
           DMG_BYTES=$(stat -f%z "$DMG")
@@ -242,9 +242,9 @@ jobs:
           name: macos-arm64
           if-no-files-found: error
           path: |
-            macos/dist/TailRemote-${{ needs.meta.outputs.version }}-arm64.zip
-            macos/dist/TailRemote-${{ needs.meta.outputs.version }}-arm64.tar.xz
-            macos/dist/TailRemote-${{ needs.meta.outputs.version }}-arm64.dmg
+            macos/dist/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-arm64.zip
+            macos/dist/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-arm64.tar.xz
+            macos/dist/TailRemote_Dulee71-${{ needs.meta.outputs.version }}-arm64.dmg
 
   build-windows:
     needs: meta
@@ -519,9 +519,9 @@ jobs:
         run: |
           mkdir -p latest-aliases
           V="${{ needs.meta.outputs.version }}"
-          [[ -f "release-artifacts/TailRemote-${V}-arm64.dmg" ]] && cp "release-artifacts/TailRemote-${V}-arm64.dmg" "latest-aliases/TailRemote-arm64.dmg"
-          [[ -f "release-artifacts/TailRemote-${V}-arm64.zip" ]] && cp "release-artifacts/TailRemote-${V}-arm64.zip" "latest-aliases/TailRemote-arm64.zip"
-          [[ -f "release-artifacts/TailRemote-${V}-arm64.tar.xz" ]] && cp "release-artifacts/TailRemote-${V}-arm64.tar.xz" "latest-aliases/TailRemote-arm64.tar.xz"
+          [[ -f "release-artifacts/TailRemote_Dulee71-${V}-arm64.dmg" ]] && cp "release-artifacts/TailRemote_Dulee71-${V}-arm64.dmg" "latest-aliases/TailRemote_Dulee71-arm64.dmg"
+          [[ -f "release-artifacts/TailRemote_Dulee71-${V}-arm64.zip" ]] && cp "release-artifacts/TailRemote_Dulee71-${V}-arm64.zip" "latest-aliases/TailRemote_Dulee71-arm64.zip"
+          [[ -f "release-artifacts/TailRemote_Dulee71-${V}-arm64.tar.xz" ]] && cp "release-artifacts/TailRemote_Dulee71-${V}-arm64.tar.xz" "latest-aliases/TailRemote_Dulee71-arm64.tar.xz"
           [[ -f "release-artifacts/TailRemote_Dulee71-${V}-windows-x64-setup.exe" ]] && cp "release-artifacts/TailRemote_Dulee71-${V}-windows-x64-setup.exe" "latest-aliases/TailRemote_Dulee71-windows-x64-setup.exe"
           [[ -f "release-artifacts/TailRemote_Dulee71-${V}-windows-x64.zip" ]] && cp "release-artifacts/TailRemote_Dulee71-${V}-windows-x64.zip" "latest-aliases/TailRemote_Dulee71-windows-x64.zip"
           shopt -s nullglob
@@ -531,8 +531,8 @@ jobs:
           done
           [[ -f "release-artifacts/tailremote_${V}_amd64.deb" ]] && cp "release-artifacts/tailremote_${V}_amd64.deb" "latest-aliases/tailremote-amd64.deb"
           [[ -f "release-artifacts/tailremote_${V}_arm64.deb" ]] && cp "release-artifacts/tailremote_${V}_arm64.deb" "latest-aliases/tailremote-arm64.deb"
-          (cd release-artifacts && shopt -s nullglob && sha256sum TailRemote-* tailremote-*.pkg.tar.zst tailremote_*.deb > SHA256SUMS.txt)
-          (cd latest-aliases && shopt -s nullglob && for f in TailRemote-* tailremote-*; do sha256sum "$f" > "${f}.sha256"; done)
+          (cd release-artifacts && shopt -s nullglob && sha256sum TailRemote_Dulee71-* tailremote-*.pkg.tar.zst tailremote_*.deb > SHA256SUMS.txt)
+          (cd latest-aliases && shopt -s nullglob && for f in TailRemote_Dulee71-* tailremote-*; do sha256sum "$f" > "${f}.sha256"; done)
           ls -la release-artifacts latest-aliases
 
       - name: Create GitHub Release
@@ -583,7 +583,7 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            release-artifacts/TailRemote-*
+            release-artifacts/TailRemote_Dulee71-*
             release-artifacts/tailremote-*.pkg.tar.zst
             release-artifacts/tailremote_*.deb
             release-artifacts/SHA256SUMS.txt

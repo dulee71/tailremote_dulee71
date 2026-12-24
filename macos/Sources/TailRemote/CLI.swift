@@ -435,10 +435,10 @@ enum TailRemoteCLI {
 
         var actions: [String] = []
         if !screenRecording {
-            actions.append("Enable Screen Recording for TailRemote in System Settings -> Privacy & Security -> Screen Recording.")
+            actions.append("Enable Screen Recording for TailRemote_Dulee71 in System Settings -> Privacy & Security -> Screen Recording.")
         }
         if !accessibility {
-            actions.append("Enable Accessibility for TailRemote in System Settings -> Privacy & Security -> Accessibility.")
+            actions.append("Enable Accessibility for TailRemote_Dulee71 in System Settings -> Privacy & Security -> Accessibility.")
         }
         let tailscaleReady = url?.isEmpty == false && networkError == nil
         let directReady = directEnabled && boolVal(direct, "listening") && !directURLs.isEmpty && direct?["error"] == nil
@@ -729,11 +729,11 @@ enum TailRemoteCLI {
         if bundleURL.pathExtension == "app" {
             return bundleURL
         }
-        let systemApp = URL(fileURLWithPath: "/Applications/TailRemote.app")
+        let systemApp = URL(fileURLWithPath: "/Applications/TailRemote_Dulee71.app")
         if FileManager.default.fileExists(atPath: systemApp.path) {
             return systemApp
         }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/TailRemote.app")
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/TailRemote_Dulee71.app")
     }
 
     @inline(never)

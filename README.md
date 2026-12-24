@@ -38,7 +38,7 @@
 
 > ## 이 포크에서 달라진 점: 원격 접속 로그인
 >
-> 원래 TailRemote는 같은 tailnet에 있으면 별도 인증 없이 접속됩니다. 이 포크는 **접속받는 기기**가 접속 계정·비밀번호·OTP를 확인합니다. 윈도우와 맥(인텔 포함)에 적용됩니다.
+> 원래 TailRemote는 같은 tailnet에 있으면 별도 인증 없이 접속됩니다. 이 포크는 **접속받는 기기**가 접속 계정·비밀번호·OTP를 확인합니다. 윈도우와 맥(인텔 포함)에 적용되며, 앱 이름은 `TailRemote_Dulee71`입니다.
 >
 > 1. 접속받을 기기의 앱에서 **접속 계정** 탭 → **등록**을 누르고 QR 코드를 OTP 앱으로 찍습니다. 등록하기 전에는 원격 접속이 모두 거부됩니다.
 > 2. 마지막에 나오는 복구 코드 10개를 따로 보관합니다. OTP 기기를 쓸 수 없을 때 OTP 대신 한 번씩 쓸 수 있습니다.
@@ -238,7 +238,7 @@ tailremote stop                                            # Stop host (Linux: s
 ```sh
 # macOS (Swift 5.10+ / Xcode Command Line Tools)
 ./macos/install.sh
-open ~/Applications/TailRemote.app
+open ~/Applications/TailRemote_Dulee71.app
 
 # Windows (CMake 3.24+ / Visual Studio 2022 Build Tools)
 .\windows\build.ps1 -Architecture x64

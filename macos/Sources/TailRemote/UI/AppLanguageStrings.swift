@@ -32,9 +32,9 @@ extension AppLanguage {
         "alert.checkTailscale": "Check that both devices are connected to Tailscale.",
         "alert.launchAtLoginFailed": "Could not update Launch at Login",
         "alert.remoteUnlockFailed": "Could not update Remote Unlock",
-        "alert.launchAtLoginSummary": "macOS could not update the login item for TailRemote.",
+        "alert.launchAtLoginSummary": "macOS could not update the login item for TailRemote_Dulee71.",
         "alert.remoteUnlockSummary": "macOS could not update the Remote Unlock background service.",
-        "alert.loginItemRequiresApproval": "Enable TailRemote under Allow in the Background (or Background App Activity) in System Settings → General → Login Items & Extensions, then try again.",
+        "alert.loginItemRequiresApproval": "Enable TailRemote_Dulee71 under Allow in the Background (or Background App Activity) in System Settings → General → Login Items & Extensions, then try again.",
         "ai.directFailed": "Direct network couldn’t start on this port.",
         "ai.tailscaleFailed": "Tailscale connection hit an unexpected issue.",
         "tailscale.tunRequired": "Tailscale requires TUN mode (userspace unsupported).",
@@ -143,17 +143,17 @@ extension AppLanguage {
 
     private static let rawTables: [(String, String)] = [
         ("en", """
-        TailRemote · Local
-        TailRemote · {count} connected
+        TailRemote_Dulee71 · Local
+        TailRemote_Dulee71 · {count} connected
         Looking for desktops…
-        No other TailRemote desktops online
+        No other TailRemote_Dulee71 desktops online
         {name} · Controlling this Mac
         {name} · Unavailable
-        Open TailRemote…
+        Open TailRemote_Dulee71…
         Connect to Tailscale
         Check for Updates…
         Update Available (v{version})…
-        Quit TailRemote
+        Quit TailRemote_Dulee71
         {count} connected
         Ready
         Setup needed
@@ -184,7 +184,7 @@ extension AppLanguage {
         My Devices
         Looking for your other devices…
         No other devices yet
-        Open TailRemote on another computer to connect in one click, or scan the QR code above from your phone.
+        Open TailRemote_Dulee71 on another computer to connect in one click, or scan the QR code above from your phone.
         Controlling this Mac
         Online
         Offline
@@ -198,7 +198,7 @@ extension AppLanguage {
         Verifying update…
         Installing & restarting…
         You’re up to date
-        TailRemote {version} is currently the newest version available.
+        TailRemote_Dulee71 {version} is currently the newest version available.
         OK
         Update Available (v{version})
         Update Now
@@ -242,17 +242,17 @@ extension AppLanguage {
         Could not save the account.
         """),
         ("zh-Hans", """
-        TailRemote · 仅本地
-        TailRemote · {count} 个连接
+        TailRemote_Dulee71 · 仅本地
+        TailRemote_Dulee71 · {count} 个连接
         正在查找设备…
-        暂无其他在线的 TailRemote 设备
+        暂无其他在线的 TailRemote_Dulee71 设备
         {name} · 正在控制此 Mac
         {name} · 不可用
-        打开 TailRemote…
+        打开 TailRemote_Dulee71…
         连接 Tailscale
         检查更新…
         发现新版本 (v{version})…
-        退出 TailRemote
+        退出 TailRemote_Dulee71
         {count} 个连接
         就绪
         待授权
@@ -283,7 +283,7 @@ extension AppLanguage {
         我的设备
         正在查找其他设备…
         暂无其他设备
-        在另一台电脑打开 TailRemote 即可一键连接，或用手机扫描上方二维码。
+        在另一台电脑打开 TailRemote_Dulee71 即可一键连接，或用手机扫描上方二维码。
         正在控制此 Mac
         在线
         离线
@@ -297,7 +297,7 @@ extension AppLanguage {
         正在校验安装包…
         正在安装并重启…
         已是最新版本
-        TailRemote {version} 已是当前最新版本。
+        TailRemote_Dulee71 {version} 已是当前最新版本。
         好
         发现新版本 (v{version})
         立即更新
@@ -341,17 +341,17 @@ extension AppLanguage {
         无法保存账户。
         """),
         ("zh-Hant", """
-        TailRemote · 僅本機
-        TailRemote · {count} 個已連線
+        TailRemote_Dulee71 · 僅本機
+        TailRemote_Dulee71 · {count} 個已連線
         正在搜尋裝置…
-        目前無其他線上 TailRemote 裝置
+        目前無其他線上 TailRemote_Dulee71 裝置
         {name} · 正在控制此 Mac
         {name} · 無法使用
-        開啟 TailRemote…
+        開啟 TailRemote_Dulee71…
         連線至 Tailscale
         檢查更新…
         有新版本可用 (v{version})…
-        結束 TailRemote
+        結束 TailRemote_Dulee71
         {count} 個已連線
         就緒
         待授權
@@ -382,7 +382,7 @@ extension AppLanguage {
         我的裝置
         正在搜尋其他裝置…
         尚無其他裝置
-        在另一台電腦開啟 TailRemote 即可一鍵連線，或用手機掃描上方 QR 碼。
+        在另一台電腦開啟 TailRemote_Dulee71 即可一鍵連線，或用手機掃描上方 QR 碼。
         正在控制此 Mac
         線上
         離線
@@ -396,7 +396,7 @@ extension AppLanguage {
         正在驗證更新…
         正在安裝並重新啟動…
         已是最新版本
-        TailRemote {version} 已是目前最新版本。
+        TailRemote_Dulee71 {version} 已是目前最新版本。
         好
         有新版本可用 (v{version})
         立即更新
@@ -440,17 +440,17 @@ extension AppLanguage {
         無法儲存帳號。
         """),
         ("ja", """
-        TailRemote · ローカル
-        TailRemote · {count} 件接続中
+        TailRemote_Dulee71 · ローカル
+        TailRemote_Dulee71 · {count} 件接続中
         デバイスを検索中…
-        他にオンラインの TailRemote デバイスはありません
+        他にオンラインの TailRemote_Dulee71 デバイスはありません
         {name} · この Mac を操作中
         {name} · 利用不可
-        TailRemote を開く…
+        TailRemote_Dulee71 を開く…
         Tailscale に接続
         アップデートを確認…
         アップデートあり (v{version})…
-        TailRemote を終了
+        TailRemote_Dulee71 を終了
         {count} 件接続中
         準備完了
         設定が必要
@@ -481,7 +481,7 @@ extension AppLanguage {
         マイデバイス
         他のデバイスを検索中…
         他のデバイスはありません
-        別のコンピューターで TailRemote を開いてワンクリックで接続するか、スマホで上の QR コードを読み取ってください。
+        別のコンピューターで TailRemote_Dulee71 を開いてワンクリックで接続するか、スマホで上の QR コードを読み取ってください。
         この Mac を操作中
         オンライン
         オフライン
@@ -495,7 +495,7 @@ extension AppLanguage {
         アップデートを検証中…
         インストールして再起動中…
         最新バージョンです
-        TailRemote {version} は現在最新です。
+        TailRemote_Dulee71 {version} は現在最新です。
         OK
         アップデートあり (v{version})
         今すぐアップデート
@@ -539,17 +539,17 @@ extension AppLanguage {
         アカウントを保存できませんでした。
         """),
         ("ko", """
-        TailRemote · 로컬
-        TailRemote · {count}개 연결됨
+        TailRemote_Dulee71 · 로컬
+        TailRemote_Dulee71 · {count}개 연결됨
         기기 검색 중…
-        온라인 상태인 다른 TailRemote 기기가 없습니다
+        온라인 상태인 다른 TailRemote_Dulee71 기기가 없습니다
         {name} · 이 Mac 제어 중
         {name} · 사용 불가
-        TailRemote 열기…
+        TailRemote_Dulee71 열기…
         Tailscale 연결
         업데이트 확인…
         업데이트 가능 (v{version})…
-        TailRemote 종료
+        TailRemote_Dulee71 종료
         {count}개 연결됨
         준비됨
         설정 필요
@@ -580,7 +580,7 @@ extension AppLanguage {
         내 기기
         다른 기기 검색 중…
         다른 기기가 아직 없습니다
-        다른 컴퓨터에서 TailRemote를 열어 원클릭으로 연결하거나 위 QR 코드를 스캔하세요.
+        다른 컴퓨터에서 TailRemote_Dulee71을 열어 원클릭으로 연결하거나 위 QR 코드를 스캔하세요.
         이 Mac 제어 중
         온라인
         오프라인
@@ -594,7 +594,7 @@ extension AppLanguage {
         업데이트 검증 중…
         설치 및 재시작 중…
         최신 버전입니다
-        현재 최신 버전(TailRemote {version})을 사용 중입니다.
+        현재 최신 버전(TailRemote_Dulee71 {version})을 사용 중입니다.
         확인
         업데이트 가능 (v{version})
         지금 업데이트
@@ -638,17 +638,17 @@ extension AppLanguage {
         계정을 저장하지 못했습니다.
         """),
         ("de", """
-        TailRemote · Lokal
-        TailRemote · {count} verbunden
+        TailRemote_Dulee71 · Lokal
+        TailRemote_Dulee71 · {count} verbunden
         Suche nach Desktops…
-        Keine weiteren TailRemote-Geräte online
+        Keine weiteren TailRemote_Dulee71-Geräte online
         {name} · Steuert diesen Mac
         {name} · Nicht verfügbar
-        TailRemote öffnen…
+        TailRemote_Dulee71 öffnen…
         Mit Tailscale verbinden
         Nach Updates suchen…
         Update verfügbar (v{version})…
-        TailRemote beenden
+        TailRemote_Dulee71 beenden
         {count} verbunden
         Bereit
         Einrichtung nötig
@@ -679,7 +679,7 @@ extension AppLanguage {
         Meine Geräte
         Suche nach anderen Geräten…
         Noch keine anderen Geräte
-        Öffne TailRemote auf einem anderen Computer oder scanne oben den QR-Code.
+        Öffne TailRemote_Dulee71 auf einem anderen Computer oder scanne oben den QR-Code.
         Steuert diesen Mac
         Online
         Offline
@@ -693,7 +693,7 @@ extension AppLanguage {
         Update wird überprüft…
         Wird installiert & neu gestartet…
         Auf dem neuesten Stand
-        TailRemote {version} ist die neueste Version.
+        TailRemote_Dulee71 {version} ist die neueste Version.
         OK
         Update verfügbar (v{version})
         Jetzt aktualisieren
@@ -737,17 +737,17 @@ extension AppLanguage {
         Das Konto konnte nicht gespeichert werden.
         """),
         ("fr", """
-        TailRemote · Local
-        TailRemote · {count} connecté(s)
+        TailRemote_Dulee71 · Local
+        TailRemote_Dulee71 · {count} connecté(s)
         Recherche d’appareils…
-        Aucun autre appareil TailRemote en ligne
+        Aucun autre appareil TailRemote_Dulee71 en ligne
         {name} · Contrôle ce Mac
         {name} · Indisponible
-        Ouvrir TailRemote…
+        Ouvrir TailRemote_Dulee71…
         Se connecter à Tailscale
         Rechercher des mises à jour…
         Mise à jour disponible (v{version})…
-        Quitter TailRemote
+        Quitter TailRemote_Dulee71
         {count} connecté(s)
         Prêt
         À configurer
@@ -778,7 +778,7 @@ extension AppLanguage {
         Mes appareils
         Recherche d’autres appareils…
         Aucun autre appareil
-        Ouvrez TailRemote sur un autre ordinateur ou scannez le QR code ci-dessus.
+        Ouvrez TailRemote_Dulee71 sur un autre ordinateur ou scannez le QR code ci-dessus.
         Contrôle ce Mac
         En ligne
         Hors ligne
@@ -792,7 +792,7 @@ extension AppLanguage {
         Vérification…
         Installation et redémarrage…
         À jour
-        TailRemote {version} est la dernière version disponible.
+        TailRemote_Dulee71 {version} est la dernière version disponible.
         OK
         Mise à jour disponible (v{version})
         Mettre à jour
@@ -836,17 +836,17 @@ extension AppLanguage {
         Impossible d’enregistrer le compte.
         """),
         ("es", """
-        TailRemote · Local
-        TailRemote · {count} conectado(s)
+        TailRemote_Dulee71 · Local
+        TailRemote_Dulee71 · {count} conectado(s)
         Buscando equipos…
-        No hay otros equipos TailRemote en línea
+        No hay otros equipos TailRemote_Dulee71 en línea
         {name} · Controlando este Mac
         {name} · No disponible
-        Abrir TailRemote…
+        Abrir TailRemote_Dulee71…
         Conectar a Tailscale
         Buscar actualizaciones…
         Actualización disponible (v{version})…
-        Salir de TailRemote
+        Salir de TailRemote_Dulee71
         {count} conectado(s)
         Listo
         Sin configurar
@@ -877,7 +877,7 @@ extension AppLanguage {
         Mis dispositivos
         Buscando otros dispositivos…
         Aún no hay otros dispositivos
-        Abre TailRemote en otro equipo o escanea el código QR de arriba con tu teléfono.
+        Abre TailRemote_Dulee71 en otro equipo o escanea el código QR de arriba con tu teléfono.
         Controlando este Mac
         En línea
         Sin conexión
@@ -891,7 +891,7 @@ extension AppLanguage {
         Verificando actualización…
         Instalando y reiniciando…
         Estás al día
-        TailRemote {version} es la versión más reciente.
+        TailRemote_Dulee71 {version} es la versión más reciente.
         Aceptar
         Actualización disponible (v{version})
         Actualizar ahora
@@ -935,17 +935,17 @@ extension AppLanguage {
         No se pudo guardar la cuenta.
         """),
         ("pt", """
-        TailRemote · Local
-        TailRemote · {count} conectado(s)
+        TailRemote_Dulee71 · Local
+        TailRemote_Dulee71 · {count} conectado(s)
         Procurando computadores…
-        Nenhum outro computador TailRemote online
+        Nenhum outro computador TailRemote_Dulee71 online
         {name} · Controlando este Mac
         {name} · Indisponível
-        Abrir TailRemote…
+        Abrir TailRemote_Dulee71…
         Conectar ao Tailscale
         Verificar atualizações…
         Atualização disponível (v{version})…
-        Encerrar TailRemote
+        Encerrar TailRemote_Dulee71
         {count} conectado(s)
         Pronto
         Configurar
@@ -976,7 +976,7 @@ extension AppLanguage {
         Meus dispositivos
         Procurando outros dispositivos…
         Ainda não há outros dispositivos
-        Abra o TailRemote em outro computador para conectar com um clique, ou escaneie o código QR acima.
+        Abra o TailRemote_Dulee71 em outro computador para conectar com um clique, ou escaneie o código QR acima.
         Controlando este Mac
         Online
         Offline
@@ -990,7 +990,7 @@ extension AppLanguage {
         Verificando atualização…
         Instalando e reiniciando…
         Tudo atualizado
-        TailRemote {version} já é a versão mais recente.
+        TailRemote_Dulee71 {version} já é a versão mais recente.
         OK
         Atualização disponível (v{version})
         Atualizar agora

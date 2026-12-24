@@ -73,7 +73,7 @@ class MacOSReleaseContractTest(unittest.TestCase):
                 #!/bin/bash
                 set -euo pipefail
                 echo "build.sh SIGN_IDENTITY=${{SIGN_IDENTITY:-}} HARDENED_RUNTIME=${{HARDENED_RUNTIME:-}}" >> "{log_file}"
-                app="$PWD/.build/TailRemote.app"
+                app="$PWD/.build/TailRemote_Dulee71.app"
                 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/Web"
                 printf 'binary' > "$app/Contents/MacOS/TailRemote"
                 printf '<html></html>' > "$app/Contents/Resources/Web/index.html"

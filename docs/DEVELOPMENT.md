@@ -12,12 +12,12 @@ Requires Xcode Command Line Tools (Swift 5.10+) and CMake on Apple Silicon or In
 ```sh
 ./tailrtc/scripts/build_mbedtls_min.sh
 ./macos/install.sh
-open ~/Applications/TailRemote.app
+open ~/Applications/TailRemote_Dulee71.app
 ```
 
-This builds `TailRemote.app`, installs it to `~/Applications/TailRemote.app`, and symlinks the CLI to `/opt/homebrew/bin/tailremote` (`/usr/local/bin/tailremote` on Intel).
+This builds `TailRemote_Dulee71.app`, installs it to `~/Applications/TailRemote_Dulee71.app`, and symlinks the CLI to `/opt/homebrew/bin/tailremote` (`/usr/local/bin/tailremote` on Intel).
 
-> 이 포크: 공식판이 `/Applications`에 있으면 함께 켜지지 않도록 먼저 종료하고 옮기거나 지웁니다. 두 앱은 같은 포트(17581)와 설정 파일을 씁니다. 인증서 없이 빌드하면 다시 빌드할 때마다 macOS가 화면 기록·손쉬운 사용 권한을 다시 물을 수 있습니다.
+> 이 포크: 공식판이나 이름을 바꾸기 전 앱(`TailRemote.app`)이 `/Applications` 또는 `~/Applications`에 있으면 함께 켜지지 않도록 먼저 종료하고 휴지통으로 옮깁니다. 두 앱은 같은 포트(17581)와 설정 파일을 씁니다. 인증서 없이 빌드하면 다시 빌드할 때마다 macOS가 화면 기록·손쉬운 사용 권한을 다시 물을 수 있습니다.
 
 The build targets the host architecture. Set `VERSION=x.y.z` to stamp the bundle version, and `ARCH=x86_64` or `ARCH=arm64` (for both scripts) to pick the architecture explicitly.
 
