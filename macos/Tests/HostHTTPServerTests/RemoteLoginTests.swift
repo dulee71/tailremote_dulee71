@@ -475,6 +475,9 @@ final class RemoteLoginTests: XCTestCase {
             setup.cancel()
             XCTAssertFalse(finished, "복구 코드 화면은 완료로만 닫힌다")
             try checkLayout(content, "\(code)-4-recovery")
+            // 코드가 줄 끝에서 끊기면 잘못 옮겨 적게 된다.
+            let oneLine = setup.codesLabel.cell!.cellSize(forBounds: NSRect(x: 0, y: 0, width: 10_000, height: 10_000))
+            XCTAssertLessThanOrEqual(oneLine.width, setup.codesLabel.bounds.width, "복구 코드가 한 줄에 들어가지 않는다")
             setup.submit()
             XCTAssertTrue(finished)
             XCTAssertFalse(hub.loginCard.removeButton.isHidden)

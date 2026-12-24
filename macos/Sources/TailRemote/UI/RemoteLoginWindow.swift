@@ -82,7 +82,7 @@ final class LoginSetupController: NSObject {
     let againField = NSSecureTextField()
     let otpField = NSTextField()
     let keyField = NSTextField()
-    let codesLabel = HubTheme.makeLabel("", size: 13, monospaced: true, singleLine: false)
+    let codesLabel = HubTheme.makeLabel("", size: 12, monospaced: true, singleLine: false)
     let errorLabel = HubTheme.makeLabel("", size: 12, color: .systemRed, singleLine: false)
     let primaryButton = ModernButton(variant: .primary, minWidth: 96)
     let cancelButton = ModernButton(variant: .secondary, minWidth: 80)
